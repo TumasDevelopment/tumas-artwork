@@ -7,6 +7,7 @@ id = "tumas-org"
 nome = "Tumas Foundation"
 sito = "https://tumas.org"
 logo = "logos/tumas-foundation/tumas-foundation-icona.png"
+icone_logo = "logos/tumas-foundation/icone"
 predefinita = false
 variante_predefinita = "chiaro"
 

@@ -7,6 +7,7 @@ id = "tumas-net"
 nome = "Tumas Development"
 sito = "https://tumas.net"
 logo = "logos/tumas-development/tumas-development-icona.svg"
+icone_logo = "logos/tumas-development/icone"
 predefinita = false
 variante_predefinita = "scuro"
 

@@ -7,6 +7,7 @@ id = "tumas-it"
 nome = "Tumas IT"
 sito = "https://tumas.it"
 logo = "logos/tumas-it/tumas-it.png"
+icone_logo = "icons/hicolor"               # logo come icona "tumas-os", più dimensioni
 predefinita = true
 variante_predefinita = "scuro"
 

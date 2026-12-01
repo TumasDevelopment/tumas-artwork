@@ -8,6 +8,13 @@ Per ogni palette (palettes/*.toml) e per ogni sua variante crea:
   - wallpapers/<Nome>/metadata.json         pacchetto sfondo di Plasma, con
     contents/images/3840x2160.svg (chiaro) e contents/images_dark/ (scuro).
     Gli SVG vengono poi convertiti in PNG da scripts/genera-png.sh.
+  - konsole/<Nome><Variante>.colorscheme    schema colori del terminale Konsole
+    (16 colori ANSI ricavati dai ruoli della palette, contrasto verificato)
+  - icons/<Nome><Variante>/                 tema di icone: Breeze (chiaro o scuro)
+    con il logo della palette come icona "tumas-os" (pulsante Start, ecc.)
+  - look-and-feel/org.tumas.<nome><variante>.desktop/   parti del tema globale
+    legate alla palette (metadata.json, contents/defaults e la schermata di
+    avvio contents/splash); il resto viene dal tema di Fedora, in tumas-image
   - palettes.json                           riepilogo per gli strumenti Tumas
 
 Richiede Python 3.11 o successivo (modulo tomllib).
@@ -144,6 +151,268 @@ def schema_kde(palette: dict, variante: str, v: dict, nome_schema: str) -> str:
     return "\n".join(righe)
 
 
+def luminanza(esadecimale: str) -> float:
+    def canale(c: int) -> float:
+        c = c / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (canale(c) for c in rgb(esadecimale))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrasto(a: str, b: str) -> float:
+    la, lb = sorted((luminanza(a), luminanza(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def schema_konsole(palette: dict, variante: str, v: dict, nome_schema: str) -> str:
+    """Schema colori di Konsole: fondo e testo della palette, 16 colori ANSI."""
+    scuro = variante == "scuro"
+    fondo = v["sfondo"]
+    # Gli "intensi" (grassetto, colori 8-15) si allontanano dallo sfondo.
+    estremo = "#FFFFFF" if scuro else "#000000"
+
+    def intenso(c: str) -> str:
+        return mescola(c, estremo, 0.30 if scuro else 0.25)
+
+    def tenue(c: str) -> str:
+        return mescola(c, fondo, 0.40)
+
+    if scuro:
+        nero, bianco = v["superficie_alta"], v["testo_secondario"]
+        nero_intenso, bianco_intenso = v["testo_debole"], v["testo"]
+    else:
+        nero, bianco = v["testo"], mescola(v["testo_debole"], fondo, 0.35)
+        nero_intenso, bianco_intenso = v["testo_debole"], v["superficie_alta"]
+
+    # Ordine ANSI: nero, rosso, verde, giallo, blu, magenta, ciano, bianco.
+    base = [nero, v["errore"], v["successo"], v["avviso"], v["terziario"],
+            v["secondario"], v["accento"], bianco]
+    intensi = [nero_intenso] + [intenso(c) for c in base[1:7]] + [bianco_intenso]
+
+    # I colori usati per il testo devono restare leggibili sullo sfondo.
+    da_verificare = {"testo": v["testo"], "nero intenso": nero_intenso}
+    for nome, normale, forte in zip(
+            ("rosso", "verde", "giallo", "blu", "magenta", "ciano"), base[1:7], intensi[1:7]):
+        da_verificare[nome] = normale
+        da_verificare[nome + " intenso"] = forte
+    for nome, colore in da_verificare.items():
+        rapporto = contrasto(colore, fondo)
+        if rapporto < 4.5:
+            raise SystemExit(f"{nome_schema}: {nome} {colore} su {fondo} ha contrasto "
+                             f"{rapporto:.2f}:1 (minimo 4,5:1)")
+
+    righe = [
+        f"# Schema Konsole {palette['nome']} {NOMI_VARIANTE[variante].lower()}, generato da",
+        "# tumas-artwork/scripts/genera.py: non modificarlo a mano.",
+        "",
+    ]
+
+    def voce(nome: str, colore: str) -> None:
+        righe.extend([f"[{nome}]", f"Color={kde(colore)}", ""])
+
+    voce("Background", fondo)
+    voce("BackgroundFaint", fondo)
+    voce("BackgroundIntense", v["superficie"])
+    for i in range(8):
+        voce(f"Color{i}", base[i])
+        voce(f"Color{i}Faint", tenue(base[i]))
+        voce(f"Color{i}Intense", intensi[i])
+    voce("Foreground", v["testo"])
+    voce("ForegroundFaint", v["testo_secondario"])
+    voce("ForegroundIntense", v["testo"])
+    righe += [
+        "[General]",
+        "Blur=false",
+        "ColorRandomization=false",
+        f"Description={palette['nome']} {NOMI_VARIANTE[variante]}",
+        "Opacity=1",
+        "Wallpaper=",
+        "",
+    ]
+    return "\n".join(righe)
+
+
+def ordine_cartella(cartella: str) -> tuple[int, str]:
+    """Ordina le cartelle di un tema di icone per dimensione ("scalable" in fondo)."""
+    lato = cartella.split("/")[0].split("x")[0]
+    return (int(lato) if lato.isdigit() else 10_000, cartella)
+
+
+def tema_icone(palette: dict, variante: str, nome_schema: str,
+               radice: Path, uscita: Path) -> Path:
+    """Tema di icone con il logo della palette come icona "tumas-os".
+
+    Il tema globale della palette lo imposta, così il pulsante Start e
+    "Informazioni sul sistema" mostrano il logo della palette attiva. Tutte le
+    altre icone arrivano da Breeze. Restituisce il file del logo più grande,
+    usato dalla schermata di avvio.
+    """
+    sorgente = radice / palette["icone_logo"]
+    destinazione = uscita / "icons" / nome_schema
+    if destinazione.exists():
+        shutil.rmtree(destinazione)
+    shutil.copytree(sorgente, destinazione)
+    cartelle = sorted({p.parent.relative_to(destinazione).as_posix()
+                       for p in destinazione.rglob("*") if p.is_file()}, key=ordine_cartella)
+    if not cartelle:
+        raise SystemExit(f"{nome_schema}: nessuna icona in {sorgente}")
+
+    sezioni = []
+    for cartella in cartelle:
+        lato = cartella.split("/")[0]
+        if lato == "scalable":
+            sezioni.append(f"[{cartella}]\nSize=48\nMinSize=8\nMaxSize=512\n"
+                           "Context=Applications\nType=Scalable\n")
+        else:
+            sezioni.append(f"[{cartella}]\nSize={lato.split('x')[0]}\n"
+                           "Context=Applications\nType=Fixed\n")
+    scuro = variante == "scuro"
+    (destinazione / "index.theme").write_text(
+        "# Generato da tumas-artwork/scripts/genera.py: non modificarlo a mano.\n"
+        "[Icon Theme]\n"
+        f"Name={palette['nome']} {NOMI_VARIANTE[variante].lower()}\n"
+        f"Comment=Icone Breeze {'scure' if scuro else 'chiare'} con il logo {palette['nome']}\n"
+        f"Inherits={'breeze-dark' if scuro else 'breeze'},hicolor\n"
+        f"Directories={','.join(cartelle)}\n"
+        "\n" + "\n".join(sezioni),
+        encoding="utf-8")
+
+    vettoriale = sorted(destinazione.glob("scalable/apps/tumas-os.svg"))
+    if vettoriale:
+        return vettoriale[0]
+    return destinazione / cartelle[-1] / "tumas-os.png"
+
+
+def id_look_and_feel(nome_schema: str) -> str:
+    return f"org.tumas.{nome_schema.lower()}.desktop"
+
+
+def splash_qml(palette: dict, variante: str, v: dict, nome_logo: str) -> str:
+    """Schermata di avvio di Plasma (ksplashqml): logo e barra di avanzamento."""
+    binario = mescola(v["testo_debole"], v["sfondo"], 0.65)
+    return f"""// Schermata di avvio di Plasma per il tema {palette['nome']} {NOMI_VARIANTE[variante].lower()}.
+// Generata da tumas-artwork/scripts/genera.py: non modificarla a mano.
+import QtQuick
+
+Rectangle {{
+    id: radice
+    color: "{v['sfondo']}"
+
+    // Fase dell'avvio, aggiornata da ksplashqml mentre Plasma si avvia.
+    property int stage
+
+    onStageChanged: {{
+        if (stage == 2) {{
+            comparsa.running = true;
+        }}
+    }}
+
+    Item {{
+        id: contenuto
+        anchors.fill: parent
+        opacity: 0
+
+        Image {{
+            id: logo
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: -32
+            width: 144
+            height: 144
+            sourceSize.width: 288
+            sourceSize.height: 288
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            source: "images/{nome_logo}"
+        }}
+
+        Rectangle {{
+            id: binario
+            anchors.top: logo.bottom
+            anchors.topMargin: 56
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: 200
+            height: 4
+            radius: 2
+            color: "{binario}"
+
+            Rectangle {{
+                height: parent.height
+                radius: parent.radius
+                width: parent.width * Math.min(Math.max(radice.stage - 1, 0), 5) / 5
+                color: "{v['accento']}"
+
+                Behavior on width {{
+                    NumberAnimation {{ duration: 400; easing.type: Easing.OutCubic }}
+                }}
+            }}
+        }}
+    }}
+
+    NumberAnimation {{
+        id: comparsa
+        target: contenuto
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: 500
+        easing.type: Easing.InOutQuad
+    }}
+}}
+"""
+
+
+def look_and_feel(palette: dict, variante: str, v: dict, nome_schema: str,
+                  logo: Path, uscita: Path) -> None:
+    """Parti del tema globale (look-and-feel) che dipendono dalla palette."""
+    id_lnf = id_look_and_feel(nome_schema)
+    nome = f"{palette['nome']} {NOMI_VARIANTE[variante].lower()}"
+    cartella = uscita / "look-and-feel" / id_lnf
+    (cartella / "contents" / "splash" / "images").mkdir(parents=True, exist_ok=True)
+    metadati = {
+        "KPackageStructure": "Plasma/LookAndFeel",
+        "KPlugin": {
+            "Authors": [{"Name": "Tumas Development"}],
+            "Description": f"Tema {nome} di Tumas OS",
+            "Id": id_lnf,
+            "License": "GPL-2.0-or-later",
+            "Name": nome,
+            "Website": "https://tumas.net",
+        },
+    }
+    (cartella / "metadata.json").write_text(
+        json.dumps(metadati, ensure_ascii=False, indent=4) + "\n", encoding="utf-8")
+    (cartella / "contents" / "defaults").write_text(
+        f"""[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kdeglobals][General]
+ColorScheme={nome_schema}
+
+[kdeglobals][Icons]
+Theme={nome_schema}
+
+[plasmarc][Theme]
+name=default
+
+[Wallpaper]
+Image={nome_compatto(palette)}
+
+[kcminputrc][Mouse]
+cursorTheme=breeze_cursors
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+
+[ksplashrc][KSplash]
+Theme={id_lnf}
+""", encoding="utf-8")
+    nome_logo = "logo" + logo.suffix
+    shutil.copyfile(logo, cartella / "contents" / "splash" / "images" / nome_logo)
+    (cartella / "contents" / "splash" / "Splash.qml").write_text(
+        splash_qml(palette, variante, v, nome_logo), encoding="utf-8")
+
+
 def sfondo_svg(palette: dict, variante: str, v: dict, nome_logo: str | None) -> str:
     """Sfondo astratto: bagliori morbidi nei colori del marchio e nastri curvi."""
     marchio = list(palette.get("marchio", {}).values())
@@ -218,6 +487,7 @@ def main() -> int:
         return 2
     radice, uscita = Path(sys.argv[1]), Path(sys.argv[2])
     (uscita / "color-schemes").mkdir(parents=True, exist_ok=True)
+    (uscita / "konsole").mkdir(parents=True, exist_ok=True)
     riepilogo = []
 
     for percorso in sorted((radice / "palettes").glob("*.toml")):
@@ -239,6 +509,11 @@ def main() -> int:
             (uscita / "color-schemes" / f"{nome_schema}.colors").write_text(
                 schema_kde(palette, variante, v, nome_schema), encoding="utf-8")
             voce["schemi"][variante] = nome_schema
+            (uscita / "konsole" / f"{nome_schema}.colorscheme").write_text(
+                schema_konsole(palette, variante, v, nome_schema), encoding="utf-8")
+            logo_icona = tema_icone(palette, variante, nome_schema, radice, uscita)
+            look_and_feel(palette, variante, v, nome_schema, logo_icona, uscita)
+            voce.setdefault("temi_globali", {})[variante] = id_look_and_feel(nome_schema)
 
             immagini = cartella_sfondo / "contents" / (
                 "images_dark" if variante == "scuro" else "images")

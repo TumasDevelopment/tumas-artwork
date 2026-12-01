@@ -1,0 +1,52 @@
+# Palette Tumas IT, la palette predefinita di Tumas OS.
+# Variante scura: colori presi dal sito https://tumas.it.
+# Variante chiara: ricavata da Tumas OS (il sito non ne ha una).
+# Ogni coppia testo/sfondo è verificata da scripts/contrasto.py (WCAG 2.2 AA).
+
+id = "tumas-it"
+nome = "Tumas IT"
+sito = "https://tumas.it"
+logo = "logos/tumas-it/tumas-it.png"
+predefinita = true
+variante_predefinita = "scuro"
+
+[marchio]
+logo = "#EE1678"                       # rosa del logo t.it
+magenta = "#D9437E"
+viola = "#9B6CF0"
+ciano = "#3FBFD6"
+sfumatura_pulsanti = ["#B8336B", "#6E3FC0"]
+
+[scuro]
+origine = "sito"
+sfondo = "#07000E"
+superficie = "#0D0118"
+superficie_alta = "#12021F"
+testo = "#E2E8F0"
+testo_secondario = "#CAD5E2"
+testo_debole = "#90A1B9"
+accento = "#3FBFD6"
+accento_hover = "#5CC9DC"
+testo_su_accento = "#07000E"
+secondario = "#F07AA4"
+terziario = "#B79AF5"
+errore = "#FF6B7A"
+avviso = "#F5B73B"
+successo = "#45D493"
+
+[chiaro]
+origine = "ricavata"
+sfondo = "#FBF8FD"
+superficie = "#FFFFFF"
+superficie_alta = "#F3EDF8"
+testo = "#12021F"
+testo_secondario = "#3D3150"
+testo_debole = "#5F5672"
+accento = "#0B7487"
+accento_hover = "#095F6F"
+testo_su_accento = "#FFFFFF"
+secondario = "#B8336B"
+terziario = "#6E3FC0"
+errore = "#C42335"
+avviso = "#9A5B00"
+successo = "#18794E"

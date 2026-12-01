@@ -1,0 +1,50 @@
+# Palette Tumas Foundation.
+# Varianti chiara e scura: colori presi dal sito https://tumas.org.
+# I testi secondari e i colori di stato sono ricavati da Tumas OS.
+# Ogni coppia testo/sfondo è verificata da scripts/contrasto.py (WCAG 2.2 AA).
+
+id = "tumas-org"
+nome = "Tumas Foundation"
+sito = "https://tumas.org"
+logo = "logos/tumas-foundation/tumas-foundation-icona.png"
+predefinita = false
+variante_predefinita = "chiaro"
+
+[marchio]
+logo = "#7FB3A0"                       # salvia del logo
+bosco = "#1E5F4F"
+ambra = "#D9BD8F"
+
+[chiaro]
+origine = "sito"
+sfondo = "#FAF9F6"
+superficie = "#FFFFFF"
+superficie_alta = "#F2F0EA"
+testo = "#14181D"
+testo_secondario = "#3A4148"
+testo_debole = "#5C636B"
+accento = "#1E5F4F"
+accento_hover = "#174A3E"
+testo_su_accento = "#FFFFFF"
+secondario = "#8A4E1B"
+terziario = "#3D6E8F"
+errore = "#B3261E"
+avviso = "#8A4E1B"
+successo = "#1E6B3A"
+
+[scuro]
+origine = "sito"
+sfondo = "#0D1117"
+superficie = "#151D25"
+superficie_alta = "#121A21"
+testo = "#E9EDF2"
+testo_secondario = "#C3CBD3"
+testo_debole = "#8E98A3"
+accento = "#7FB3A0"
+accento_hover = "#9CC6B6"
+testo_su_accento = "#0D1117"
+secondario = "#D9BD8F"
+terziario = "#9DBBD3"
+errore = "#F28B82"
+avviso = "#E6C07B"
+successo = "#81C995"

@@ -1,0 +1,51 @@
+# Palette Tumas Development.
+# Variante scura: colori presi dal sito https://tumas.net.
+# Variante chiara: ricavata da Tumas OS (il sito non ne ha una).
+# Ogni coppia testo/sfondo è verificata da scripts/contrasto.py (WCAG 2.2 AA).
+
+id = "tumas-net"
+nome = "Tumas Development"
+sito = "https://tumas.net"
+logo = "logos/tumas-development/tumas-development-icona.svg"
+predefinita = false
+variante_predefinita = "scuro"
+
+[marchio]
+logo = "#A8E10C"                       # lime del logo
+ambra = "#FFB020"
+rosa = "#FF3D82"
+salvia = "#7FB3A0"
+
+[scuro]
+origine = "sito"
+sfondo = "#11141A"
+superficie = "#171B23"
+superficie_alta = "#1D222C"
+testo = "#E6EAF0"
+testo_secondario = "#C5CCD6"
+testo_debole = "#8B94A3"
+accento = "#A8E10C"
+accento_hover = "#BDF03A"
+testo_su_accento = "#11141A"
+secondario = "#FFB020"
+terziario = "#FF3D82"
+errore = "#FF6B7A"
+avviso = "#FFB020"
+successo = "#7FB3A0"
+
+[chiaro]
+origine = "ricavata"
+sfondo = "#F6F7F9"
+superficie = "#FFFFFF"
+superficie_alta = "#ECEEF2"
+testo = "#11141A"
+testo_secondario = "#3A414D"
+testo_debole = "#5B6474"
+accento = "#4F7300"
+accento_hover = "#3E5A00"
+testo_su_accento = "#FFFFFF"
+secondario = "#9A5B00"
+terziario = "#C2185B"
+errore = "#C42335"
+avviso = "#9A5B00"
+successo = "#3D7563"

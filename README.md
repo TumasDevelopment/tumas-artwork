@@ -13,7 +13,7 @@ Le palette sono la fonte di verità. Schemi colore di KDE Plasma e sfondi si
 | `logos/` | Loghi dei tre marchi, presi dai siti tumas.it, tumas.org e tumas.net |
 | `icons/` | Icona `tumas-os` (logo Tumas IT) nelle misure standard di hicolor |
 | `fonts/` | Public Sans, font dell'interfaccia (JetBrains Mono arriva dai pacchetti Fedora) |
-| `scripts/` | `contrasto.py`, `genera.py`, `genera-png.sh`, `anteprima.sh` |
+| `scripts/` | `contrasto.py`, `genera.py`, `genera-png.sh`, `genera-sistema.py`, `anteprima.sh` |
 | `Containerfile` | Ambiente Fedora 45 che esegue gli script |
 
 ## Le palette
@@ -41,6 +41,42 @@ di Tumas IT e Tumas Development.
 Se una regola non è rispettata, la generazione si ferma, sia qui sia nella
 costruzione di Tumas OS.
 
+## Grafica di sistema
+
+Le palette con la tabella `[sistema]` hanno anche la grafica di sistema: avvio,
+splash di Plasma, installatore, pagina finale di Plasma Setup e avatar. La crea
+`scripts/genera-sistema.py`. Per ora la tabella c'è solo in `tumas-it`:
+
+```toml
+[sistema]
+variante = "scuro"                          # fondo e testo presi da [scuro]
+anello = ["#D9437E", "#9B6CF0", "#3FBFD6"]  # banda dell'anello, dalla testa alla coda
+bagliore = ["#D9437E", "#3FBFD6"]           # alone del logo: interno, esterno
+```
+
+- `variante`: `scuro` o `chiaro`, la tabella da cui prendere fondo e testo. Se
+  manca, vale `variante_predefinita`;
+- `anello` e `bagliore`: almeno due colori `#RRGGBB`;
+- il logo è quello indicato dalla chiave `logo` della palette.
+
+Per ogni palette escono, in `sistema/<id>/`:
+
+| Cartella | Contenuto | Uso in Tumas OS |
+|---|---|---|
+| `plymouth/` | tema `two-step` `<id>.plymouth`, `watermark.png` (logo con alone), `throbber-0001…0060.png` (anello che gira, un giro ogni 2 secondi) | avvio e spegnimento |
+| `splash/` | `Splash.qml`, `images/logo.png`, `images/anello.svg` | splash di Plasma dopo l'accesso |
+| `plasma-setup/` | `tumas-benvenuto.png`, trasparente, va bene su fondo chiaro e scuro | pagina finale di Plasma Setup |
+| `avatar/` | 6 immagini 512×512 | immagini dell'account nelle Impostazioni |
+| `anaconda/` | `sidebar-bg.png`, `sidebar-logo.png`, `topbar-bg.png`, `anaconda_header.png`, `fedora.css` | installatore (`images/product.img` della ISO) |
+
+`sistema/temi.json` elenca i temi generati: id, nome, variante, tema Plymouth e
+avatar. Le immagini non contengono testo, perché nel contenitore di
+costruzione non ci sono font.
+
+Per dare la grafica di sistema a un'altra palette, per esempio `tumas-org`,
+`tumas-net` o una futura Solarized, basta aggiungerle la tabella `[sistema]`.
+Una palette nuova va in `palettes/` con le stesse chiavi delle altre.
+
 ## Generare e vedere la grafica
 
 Serve Podman (sul Mac, con la macchina avviata):
@@ -55,7 +91,8 @@ Il risultato finisce in `build/`, che non va nel repository:
 - `wallpapers/<Nome>/`: pacchetti sfondo di Plasma con l'immagine 4K chiara
   (`images/`) e scura (`images_dark/`). Plasma sceglie quella giusta in base
   allo schema colori;
-- `palettes.json`: riepilogo per gli strumenti Tumas.
+- `palettes.json`: riepilogo per gli strumenti Tumas;
+- `sistema/<id>/` e `sistema/temi.json`: grafica di sistema (vedi sopra).
 
 `tumas-image` esegue gli stessi script durante la costruzione del sistema.
 
@@ -68,6 +105,9 @@ Il risultato finisce in `build/`, che non va nel repository:
   - tumas.net: `/icon.svg`.
 - **Public Sans** v2.001: [uswds/public-sans](https://github.com/uswds/public-sans),
   licenza SIL Open Font License 1.1 (`fonts/public-sans/OFL.txt`).
+- **`Splash.qml`**, scritto da `genera-sistema.py`: adattato dallo splash Breeze
+  di KDE Plasma (© 2014 Marco Martin), licenza GPL-2.0-or-later. L'intestazione
+  SPDX è nel file generato.
 - **Palette, sfondi e script**: repository privato fino a Tumas OS 1.0. Alla 1.0
   è prevista la licenza CC BY-SA 4.0 per la grafica e GPL-3.0 per gli script.
   I loghi restano esclusi, perché sono marchi.

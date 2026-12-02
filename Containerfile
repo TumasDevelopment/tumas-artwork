@@ -16,7 +16,8 @@ COPY logos /artwork/logos
 COPY scripts /artwork/scripts
 RUN python3 -I /artwork/scripts/contrasto.py /artwork/palettes \
     && python3 -I /artwork/scripts/genera.py /artwork /out \
-    && bash /artwork/scripts/genera-png.sh /out
+    && bash /artwork/scripts/genera-png.sh /out \
+    && python3 -I /artwork/scripts/genera-sistema.py /artwork /out
 
 FROM scratch
 COPY --from=genera /out /

@@ -274,6 +274,9 @@ def tema_icone(palette: dict, variante: str, nome_schema: str,
         f"Comment=Icone Breeze {'scure' if scuro else 'chiare'} con il logo {palette['nome']}\n"
         f"Inherits={'breeze-dark' if scuro else 'breeze'},hicolor\n"
         f"Directories={','.join(cartelle)}\n"
+        # Fuori dall'elenco di Impostazioni → Icone (kcms/icons salta i temi
+        # nascosti): lo sceglie il tema globale della palette.
+        "Hidden=true\n"
         "\n" + "\n".join(sezioni),
         encoding="utf-8")
 
@@ -413,6 +416,76 @@ Theme={id_lnf}
         splash_qml(palette, variante, v, nome_logo), encoding="utf-8")
 
 
+def anteprima_svg(sfondo: str, v: dict, nome_icona: str) -> str:
+    """Anteprima del tema globale per Impostazioni → Tema globale.
+
+    Lo sfondo della palette con sopra una finestra (colori, accento) e il
+    pannello di Tumas OS con il logo della palette sul pulsante Start. Stesse
+    coordinate dello sfondo (LARGHEZZA x ALTEZZA); genera-png.sh la rimpicciolisce.
+    """
+    fx, fy, fl, fa = 720, 300, 2400, 1380          # finestra
+    testata = 150
+    righe = []
+    for i, (colore, lunghezza) in enumerate((
+            (v["testo"], 1180), (v["testo_secondario"], 1820), (v["testo_secondario"], 1640),
+            (v["testo_debole"], 1720), (v["testo_debole"], 1100))):
+        spessore = 54 if i == 0 else 34
+        y = fy + testata + 140 + i * 120 - (10 if i == 0 else 0)
+        righe.append(f'    <rect x="{fx + 160}" y="{y}" width="{lunghezza}" height="{spessore}" '
+                     f'rx="{spessore // 2}" fill="{colore}"/>')
+    pulsanti_y = fy + fa - 230
+    finestra = (
+        f'  <clipPath id="forma-finestra"><rect x="{fx}" y="{fy}" width="{fl}" height="{fa}" rx="40"/></clipPath>\n'
+        f'  <rect x="{fx}" y="{fy + 24}" width="{fl}" height="{fa}" rx="40" fill="#000000" opacity="0.18"/>\n'
+        f'  <g clip-path="url(#forma-finestra)">\n'
+        f'    <rect x="{fx}" y="{fy}" width="{fl}" height="{fa}" fill="{v["superficie"]}"/>\n'
+        f'    <rect x="{fx}" y="{fy}" width="{fl}" height="{testata}" fill="{v["superficie_alta"]}"/>\n'
+        + "".join(
+            f'    <circle cx="{fx + fl - 110 - i * 110}" cy="{fy + testata // 2}" r="26" '
+            f'fill="{v["testo_debole"]}"/>\n' for i in range(3))
+        + "\n".join(righe) + "\n"
+        f'    <rect x="{fx + fl - 760}" y="{pulsanti_y}" width="300" height="110" rx="24" '
+        f'fill="none" stroke="{v["testo_debole"]}" stroke-width="6"/>\n'
+        f'    <rect x="{fx + fl - 420}" y="{pulsanti_y}" width="300" height="110" rx="24" fill="{v["accento"]}"/>\n'
+        f'    <rect x="{fx + fl - 350}" y="{pulsanti_y + 40}" width="160" height="30" rx="15" '
+        f'fill="{v["testo_su_accento"]}"/>\n'
+        f'  </g>\n'
+        f'  <rect x="{fx}" y="{fy}" width="{fl}" height="{fa}" rx="40" fill="none" '
+        f'stroke="{v["testo_debole"]}" stroke-opacity="0.35" stroke-width="4"/>\n'
+    )
+
+    # Pannello fluttuante: Start e applicazioni al centro, notifiche e orologio a destra.
+    margine, alto = 40, 176
+    py = ALTEZZA - margine - alto
+    lato, spazio = 120, 44
+    colori_app = (v["accento"], v["secondario"], v["terziario"], v["testo_debole"])
+    larghezza_gruppo = (1 + len(colori_app)) * lato + len(colori_app) * spazio
+    x0 = (LARGHEZZA - larghezza_gruppo) // 2
+    iy = py + (alto - lato) // 2
+    app = [f'  <image href="{nome_icona}" x="{x0}" y="{iy}" width="{lato}" height="{lato}" '
+           f'preserveAspectRatio="xMidYMid meet"/>']
+    for i, colore in enumerate(colori_app, start=1):
+        x = x0 + i * (lato + spazio)
+        app.append(f'  <rect x="{x + 8}" y="{iy + 8}" width="{lato - 16}" height="{lato - 16}" '
+                   f'rx="26" fill="{colore}" opacity="0.9"/>')
+    # La finestra aperta è la prima applicazione: indicatore sotto l'icona.
+    xa = x0 + (lato + spazio)
+    app.append(f'  <rect x="{xa + 30}" y="{py + alto - 22}" width="{lato - 60}" height="10" '
+               f'rx="5" fill="{v["accento"]}"/>')
+    destra = LARGHEZZA - margine - 60
+    pannello = (
+        f'  <rect x="{margine}" y="{py}" width="{LARGHEZZA - 2 * margine}" height="{alto}" rx="44" '
+        f'fill="{v["superficie"]}" fill-opacity="0.94" stroke="{v["testo_debole"]}" '
+        f'stroke-opacity="0.25" stroke-width="3"/>\n'
+        + "\n".join(app) + "\n"
+        + "".join(f'  <circle cx="{destra - 560 + i * 90}" cy="{py + alto // 2}" r="22" '
+                  f'fill="{v["testo_debole"]}"/>\n' for i in range(3))
+        + f'  <rect x="{destra - 260}" y="{py + 48}" width="220" height="34" rx="17" fill="{v["testo"]}"/>\n'
+        f'  <rect x="{destra - 230}" y="{py + 100}" width="190" height="26" rx="13" fill="{v["testo_debole"]}"/>\n'
+    )
+    return sfondo.replace("</svg>\n", finestra + pannello + "</svg>\n")
+
+
 def sfondo_svg(palette: dict, variante: str, v: dict, nome_logo: str | None) -> str:
     """Sfondo astratto: bagliori morbidi nei colori del marchio e nastri curvi."""
     marchio = list(palette.get("marchio", {}).values())
@@ -522,8 +595,19 @@ def main() -> int:
             if logo.is_file():
                 nome_logo = "logo" + logo.suffix
                 shutil.copyfile(logo, immagini / nome_logo)
-            (immagini / f"{LARGHEZZA}x{ALTEZZA}.svg").write_text(
-                sfondo_svg(palette, variante, v, nome_logo), encoding="utf-8")
+            sfondo = sfondo_svg(palette, variante, v, nome_logo)
+            (immagini / f"{LARGHEZZA}x{ALTEZZA}.svg").write_text(sfondo, encoding="utf-8")
+
+            # Anteprima del tema globale: genera-png.sh la converte in preview.png.
+            anteprime = (uscita / "look-and-feel" / id_look_and_feel(nome_schema)
+                         / "contents" / "previews")
+            anteprime.mkdir(parents=True, exist_ok=True)
+            if nome_logo:
+                shutil.copyfile(logo, anteprime / nome_logo)
+            nome_icona = "icona" + logo_icona.suffix
+            shutil.copyfile(logo_icona, anteprime / nome_icona)
+            (anteprime / "preview.svg").write_text(
+                anteprima_svg(sfondo, v, nome_icona), encoding="utf-8")
 
         metadati = {
             "KPlugin": {

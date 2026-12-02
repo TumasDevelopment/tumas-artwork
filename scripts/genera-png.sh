@@ -16,5 +16,13 @@ find "$uscita/wallpapers" -name '[0-9]*x[0-9]*.svg' -print0 | while IFS= read -r
     echo "Creato ${png#"$uscita"/}"
 done
 
+# Anteprime dei temi globali (Impostazioni → Tema globale), in 16:9.
+find "$uscita/look-and-feel" -path '*/contents/previews/preview.svg' -print0 | while IFS= read -r -d '' svg; do
+    rsvg-convert --width 960 --height 540 --output "${svg%.svg}.png" "$svg"
+    rm -f "$svg"
+    echo "Creato ${svg%.svg}.png" | sed "s|$uscita/||"
+done
+
 # I loghi servivano solo durante la conversione.
 find "$uscita/wallpapers" -name 'logo.*' -delete
+find "$uscita/look-and-feel" -path '*/contents/previews/*' \( -name 'logo.*' -o -name 'icona.*' \) -delete

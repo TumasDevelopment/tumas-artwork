@@ -101,7 +101,9 @@ Il risultato finisce in `build/`, che non va nel repository:
   - `5120x2880.jxl` e `1440x2960.jxl`, in JPEG XL, per lo sfondo di Plasma
     Setup al primo avvio: cerca proprio questi nomi nel pacchetto `Default`,
     che in Tumas OS punta a Tumas IT. La versione verticale è il ritaglio
-    centrale della stessa composizione;
+    centrale della stessa composizione. Plasma può usarle anche per il
+    desktop, sugli schermi 5K o verticali: sceglie l'immagine più adatta
+    allo schermo;
 - `palettes.json`: riepilogo per gli strumenti Tumas;
 - `sistema/<id>/` e `sistema/temi.json`: grafica di sistema (vedi sopra).
 

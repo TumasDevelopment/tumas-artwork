@@ -5,9 +5,12 @@ Uso: python3 -I scripts/genera.py <cartella tumas-artwork> <cartella di uscita>
 
 Per ogni palette (palettes/*.toml) e per ogni sua variante crea:
   - color-schemes/<Nome><Variante>.colors   schema colori di KDE Plasma
+  - konsole/<Nome><Variante>.colorscheme    schema colori del terminale Konsole
   - wallpapers/<Nome>/metadata.json         pacchetto sfondo di Plasma, con
-    contents/images/3840x2160.svg (chiaro) e contents/images_dark/ (scuro).
-    Gli SVG vengono poi convertiti in PNG da scripts/genera-png.sh.
+    contents/images/ (chiaro) e contents/images_dark/ (scuro). In ognuna:
+    3840x2160.svg, lo sfondo del desktop, e 5120x2880.jxl.svg e
+    1440x2960.jxl.svg, lo sfondo di Plasma Setup al primo avvio (orizzontale
+    e verticale). scripts/genera-png.sh li converte in PNG e in JPEG XL.
   - palettes.json                           riepilogo per gli strumenti Tumas
 
 Richiede Python 3.11 o successivo (modulo tomllib).
@@ -21,6 +24,24 @@ from pathlib import Path
 
 LARGHEZZA, ALTEZZA = 3840, 2160
 NOMI_VARIANTE = {"scuro": "Scuro", "chiaro": "Chiaro"}
+BIANCO, NERO = "#FFFFFF", "#000000"
+
+# Formati degli sfondi: nome del file, larghezza e altezza in pixel e parte del
+# disegno da usare (x, y, larghezza, altezza), nelle coordinate 3840x2160 della
+# composizione.
+# - 3840x2160: sfondo del desktop, del blocco schermo e della schermata di accesso.
+# - 5120x2880 e 1440x2960: Plasma Setup cerca proprio questi nomi, in JPEG XL, in
+#   wallpapers/Default/contents/images{,_dark}/. Il verticale è il ritaglio
+#   centrale della composizione.
+# L'estensione prima di ".svg" dice a genera-png.sh il formato finale: senza
+# estensione, PNG.
+TAGLIO_VERTICALE = ALTEZZA * 1440 / 2960
+FORMATI_SFONDO = (
+    ("3840x2160.svg", 3840, 2160, (0, 0, LARGHEZZA, ALTEZZA)),
+    ("5120x2880.jxl.svg", 5120, 2880, (0, 0, LARGHEZZA, ALTEZZA)),
+    ("1440x2960.jxl.svg", 1440, 2960,
+     ((LARGHEZZA - TAGLIO_VERTICALE) / 2, 0, TAGLIO_VERTICALE, ALTEZZA)),
+)
 
 
 def rgb(esadecimale: str) -> tuple[int, int, int]:
@@ -144,8 +165,73 @@ def schema_kde(palette: dict, variante: str, v: dict, nome_schema: str) -> str:
     return "\n".join(righe)
 
 
-def sfondo_svg(palette: dict, variante: str, v: dict, nome_logo: str | None) -> str:
-    """Sfondo astratto: bagliori morbidi nei colori del marchio e nastri curvi."""
+def schema_konsole(palette: dict, variante: str, v: dict) -> str:
+    """Schema colori di Konsole: fondo e testo della palette, colori ANSI dai suoi ruoli."""
+    scuro = variante == "scuro"
+    # Gli 8 colori ANSI: 0 nero, 1 rosso, 2 verde, 3 giallo, 4 blu, 5 magenta,
+    # 6 ciano, 7 bianco. La palette non ha un blu: al suo posto il terziario
+    # (viola). Nero e bianco seguono la variante: nelle scure il "nero" è quasi
+    # il fondo, nelle chiare è il testo.
+    ansi = [
+        v["superficie_alta"] if scuro else v["testo"],
+        v["errore"],
+        v["successo"],
+        v["avviso"],
+        v["terziario"],
+        v["secondario"],
+        v["accento"],
+        v["testo_secondario"] if scuro else v["superficie_alta"],
+    ]
+    # Varianti intense: più chiare nelle scure, più scure nelle chiare, cioè con
+    # più contrasto sul fondo. Varianti deboli: sfumate verso il fondo.
+    verso = BIANCO if scuro else v["testo"]
+    intensi = [mescola(c, verso, 0.25) for c in ansi]
+    intensi[0] = v["testo_debole"]
+    intensi[7] = mescola(v["testo"], BIANCO, 0.5) if scuro else v["superficie"]
+    deboli = [mescola(c, v["sfondo"], 0.35) for c in ansi]
+
+    voci = {
+        "Background": v["sfondo"],
+        "BackgroundFaint": v["sfondo"],
+        "BackgroundIntense": v["superficie"],
+        "Foreground": v["testo"],
+        "ForegroundFaint": mescola(v["testo"], v["sfondo"], 0.35),
+        "ForegroundIntense": mescola(v["testo"], BIANCO if scuro else NERO, 0.5),
+    }
+    for i in range(8):
+        voci[f"Color{i}"] = ansi[i]
+        voci[f"Color{i}Faint"] = deboli[i]
+        voci[f"Color{i}Intense"] = intensi[i]
+
+    righe = [
+        f"# Schema colori {palette['nome']} {NOMI_VARIANTE[variante].lower()} per Konsole, generato da",
+        "# tumas-artwork/scripts/genera.py: non modificarlo a mano.",
+        "",
+    ]
+    for nome, colore in sorted(voci.items()):
+        righe += [f"[{nome}]", f"Color={kde(colore)}", ""]
+    righe += [
+        "[General]",
+        "Blur=false",
+        "ColorRandomization=false",
+        f"Description={palette['nome']} {NOMI_VARIANTE[variante]}",
+        "Opacity=1",
+        "Wallpaper=",
+        "",
+    ]
+    return "\n".join(righe)
+
+
+def sfondo_svg(palette: dict, variante: str, v: dict, nome_logo: str | None,
+               larghezza: int = LARGHEZZA, altezza: int = ALTEZZA,
+               riquadro: tuple = (0, 0, LARGHEZZA, ALTEZZA)) -> str:
+    """Sfondo astratto: bagliori morbidi nei colori del marchio e nastri curvi.
+
+    La composizione è sempre disegnata a 3840x2160; larghezza e altezza sono le
+    dimensioni del file, riquadro la parte della composizione che lo riempie.
+    Il riquadro ha le stesse proporzioni del file, quindi il viewBox basta da
+    solo e non serve preserveAspectRatio.
+    """
     marchio = list(palette.get("marchio", {}).values())
     colori_marchio = [c for c in marchio if isinstance(c, str)]
     c1 = colori_marchio[1] if len(colori_marchio) > 1 else v["accento"]
@@ -181,16 +267,16 @@ def sfondo_svg(palette: dict, variante: str, v: dict, nome_logo: str | None) -> 
         "M -300 1420 C 650 1020, 1450 1860, 2450 1300 S 3650 820, 4200 1020",
     ]
     for i, d in enumerate(curve):
-        for larghezza, opacita in ((150, 0.06), (70, 0.10), (16, 0.55 if scuro else 0.40)):
+        for spessore, opacita in ((150, 0.06), (70, 0.10), (16, 0.55 if scuro else 0.40)):
             nastri.append(
                 f'  <path d="{d}" fill="none" stroke="url(#nastro)" '
-                f'stroke-width="{larghezza - i * 4}" stroke-linecap="round" '
+                f'stroke-width="{spessore - i * 4}" stroke-linecap="round" '
                 f'opacity="{opacita:.2f}"/>'
             )
 
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{LARGHEZZA}" height="{ALTEZZA}" '
-        f'viewBox="0 0 {LARGHEZZA} {ALTEZZA}">\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{larghezza}" height="{altezza}" '
+        f'viewBox="{" ".join(f"{n:.10g}" for n in riquadro)}">\n'
         f'  <defs>\n'
         + bagliore("b1", c1, 900, 500, 1500, forza)
         + bagliore("b2", c2, 3100, 700, 1400, forza)
@@ -218,6 +304,7 @@ def main() -> int:
         return 2
     radice, uscita = Path(sys.argv[1]), Path(sys.argv[2])
     (uscita / "color-schemes").mkdir(parents=True, exist_ok=True)
+    (uscita / "konsole").mkdir(parents=True, exist_ok=True)
     riepilogo = []
 
     for percorso in sorted((radice / "palettes").glob("*.toml")):
@@ -238,6 +325,8 @@ def main() -> int:
             nome_schema = f"{compatto}{NOMI_VARIANTE[variante]}"
             (uscita / "color-schemes" / f"{nome_schema}.colors").write_text(
                 schema_kde(palette, variante, v, nome_schema), encoding="utf-8")
+            (uscita / "konsole" / f"{nome_schema}.colorscheme").write_text(
+                schema_konsole(palette, variante, v), encoding="utf-8")
             voce["schemi"][variante] = nome_schema
 
             immagini = cartella_sfondo / "contents" / (
@@ -247,8 +336,10 @@ def main() -> int:
             if logo.is_file():
                 nome_logo = "logo" + logo.suffix
                 shutil.copyfile(logo, immagini / nome_logo)
-            (immagini / f"{LARGHEZZA}x{ALTEZZA}.svg").write_text(
-                sfondo_svg(palette, variante, v, nome_logo), encoding="utf-8")
+            for nome_file, larghezza, altezza, riquadro in FORMATI_SFONDO:
+                (immagini / nome_file).write_text(
+                    sfondo_svg(palette, variante, v, nome_logo, larghezza, altezza, riquadro),
+                    encoding="utf-8")
 
         metadati = {
             "KPlugin": {

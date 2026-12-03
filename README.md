@@ -2,8 +2,9 @@
 
 La grafica di **Tumas OS**: palette, loghi, font, icone e sfondi.
 
-Le palette sono la fonte di verità. Schemi colore di KDE Plasma e sfondi si
-**generano** da lì, così un colore si cambia in un posto solo.
+Le palette sono la fonte di verità. Schemi colore di KDE Plasma e di Konsole,
+sfondi e grafica di sistema si **generano** da lì, così un colore si cambia in
+un posto solo.
 
 ## Struttura
 
@@ -14,7 +15,7 @@ Le palette sono la fonte di verità. Schemi colore di KDE Plasma e sfondi si
 | `icons/` | Icona `tumas-os` (logo Tumas IT) nelle misure standard di hicolor |
 | `fonts/` | Public Sans, font dell'interfaccia (JetBrains Mono arriva dai pacchetti Fedora) |
 | `scripts/` | `contrasto.py`, `genera.py`, `genera-png.sh`, `genera-sistema.py`, `anteprima.sh` |
-| `Containerfile` | Ambiente Fedora 45 che esegue gli script |
+| `Containerfile` | Ambiente Fedora 45 che esegue gli script (Python 3, `rsvg-convert`, `cjxl`) |
 
 ## Le palette
 
@@ -88,9 +89,19 @@ scripts/anteprima.sh
 Il risultato finisce in `build/`, che non va nel repository:
 
 - `color-schemes/*.colors`: 6 schemi colore di Plasma (3 palette, chiari e scuri);
-- `wallpapers/<Nome>/`: pacchetti sfondo di Plasma con l'immagine 4K chiara
-  (`images/`) e scura (`images_dark/`). Plasma sceglie quella giusta in base
-  allo schema colori;
+- `konsole/*.colorscheme`: 6 schemi colore del terminale Konsole, con gli
+  stessi nomi (per esempio `TumasITScuro`). Fondo e testo vengono dalla
+  palette, i colori ANSI dai suoi ruoli: rosso `errore`, verde `successo`,
+  giallo `avviso`, blu `terziario` (la palette non ha un blu), magenta
+  `secondario`, ciano `accento`;
+- `wallpapers/<Nome>/`: pacchetti sfondo di Plasma, con le immagini chiare
+  (`images/`) e scure (`images_dark/`). Plasma sceglie quelle giuste in base
+  allo schema colori. In ogni cartella ci sono:
+  - `3840x2160.png`, l'immagine 4K del desktop;
+  - `5120x2880.jxl` e `1440x2960.jxl`, in JPEG XL, per lo sfondo di Plasma
+    Setup al primo avvio: cerca proprio questi nomi nel pacchetto `Default`,
+    che in Tumas OS punta a Tumas IT. La versione verticale è il ritaglio
+    centrale della stessa composizione;
 - `palettes.json`: riepilogo per gli strumenti Tumas;
 - `sistema/<id>/` e `sistema/temi.json`: grafica di sistema (vedi sopra).
 

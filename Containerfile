@@ -7,7 +7,7 @@
 # tumas-image esegue gli stessi script nella sua fase "grafica".
 
 FROM registry.fedoraproject.org/fedora:45 AS strumenti
-RUN dnf5 install -y --setopt=install_weak_deps=False python3 librsvg2-tools \
+RUN dnf5 install -y --setopt=install_weak_deps=False python3 librsvg2-tools libjxl-utils \
     && dnf5 clean all
 
 FROM strumenti AS genera

@@ -23,6 +23,7 @@ import tomllib
 from pathlib import Path
 
 LARGHEZZA, ALTEZZA = 3840, 2160
+LATO_LOGO = 760
 NOMI_VARIANTE = {"scuro": "Scuro", "chiaro": "Chiaro"}
 BIANCO, NERO = "#FFFFFF", "#000000"
 
@@ -243,10 +244,10 @@ def sfondo_svg(palette: dict, variante: str, v: dict, nome_logo: str | None,
 
     logo = ""
     if nome_logo:
-        lato = 760
+        lato = LATO_LOGO
         logo = (
-            f'  <image href="{nome_logo}" x="{(LARGHEZZA - lato) // 2}" '
-            f'y="{(ALTEZZA - lato) // 2 - 60}" width="{lato}" height="{lato}" '
+            f'  <image href="{nome_logo}" x="{(LARGHEZZA - lato) / 2:.10g}" '
+            f'y="{(ALTEZZA - lato) / 2 - 60:.10g}" width="{lato}" height="{lato}" '
             f'preserveAspectRatio="xMidYMid meet"/>\n'
         )
 
@@ -324,9 +325,9 @@ def main() -> int:
             v = palette[variante]
             nome_schema = f"{compatto}{NOMI_VARIANTE[variante]}"
             (uscita / "color-schemes" / f"{nome_schema}.colors").write_text(
-                schema_kde(palette, variante, v, nome_schema), encoding="utf-8")
+                schema_kde(palette, variante, v, nome_schema), encoding="utf-8", newline="\n")
             (uscita / "konsole" / f"{nome_schema}.colorscheme").write_text(
-                schema_konsole(palette, variante, v), encoding="utf-8")
+                schema_konsole(palette, variante, v), encoding="utf-8", newline="\n")
             voce["schemi"][variante] = nome_schema
 
             immagini = cartella_sfondo / "contents" / (
@@ -339,7 +340,7 @@ def main() -> int:
             for nome_file, larghezza, altezza, riquadro in FORMATI_SFONDO:
                 (immagini / nome_file).write_text(
                     sfondo_svg(palette, variante, v, nome_logo, larghezza, altezza, riquadro),
-                    encoding="utf-8")
+                    encoding="utf-8", newline="\n")
 
         metadati = {
             "KPlugin": {
@@ -351,12 +352,14 @@ def main() -> int:
             }
         }
         (cartella_sfondo / "metadata.json").write_text(
-            json.dumps(metadati, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            json.dumps(metadati, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8", newline="\n")
         riepilogo.append(voce)
         print(f"Generata palette {palette['nome']}: schemi {', '.join(voce['schemi'].values())}")
 
     (uscita / "palettes.json").write_text(
-        json.dumps(riepilogo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        json.dumps(riepilogo, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8", newline="\n")
     return 0
 
 

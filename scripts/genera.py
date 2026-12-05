@@ -17,6 +17,7 @@ Richiede Python 3.11 o successivo (modulo tomllib).
 """
 
 import json
+import re
 import shutil
 import sys
 import tomllib
@@ -24,6 +25,7 @@ from pathlib import Path
 
 LARGHEZZA, ALTEZZA = 3840, 2160
 NOMI_VARIANTE = {"scuro": "Scuro", "chiaro": "Chiaro"}
+NOMI_ANSI = ("nero", "rosso", "verde", "giallo", "blu", "magenta", "ciano", "bianco")
 BIANCO, NERO = "#FFFFFF", "#000000"
 
 # Formati degli sfondi: nome del file, larghezza e altezza in pixel e parte del
@@ -165,13 +167,24 @@ def schema_kde(palette: dict, variante: str, v: dict, nome_schema: str) -> str:
     return "\n".join(righe)
 
 
+def applica_tabella_ansi(colori: list[str], tabella: object, contesto: str) -> None:
+    """Valida la tabella e sostituisce i colori indicati."""
+    if not isinstance(tabella, dict):
+        raise ValueError(f"{contesto}: attesa una tabella di colori ANSI")
+    for nome, colore in tabella.items():
+        if nome not in NOMI_ANSI:
+            raise ValueError(f"{contesto}: chiave ANSI sconosciuta {nome!r}")
+        if not isinstance(colore, str) or re.fullmatch(r"#[0-9A-Fa-f]{6}", colore) is None:
+            raise ValueError(f"{contesto}: colore non valido per {nome!r}: {colore!r}, atteso #RRGGBB")
+        colori[NOMI_ANSI.index(nome)] = colore
+
+
 def schema_konsole(palette: dict, variante: str, v: dict) -> str:
-    """Schema colori di Konsole: fondo e testo della palette, colori ANSI dai suoi ruoli."""
+    """Schema colori di Konsole con ruoli della palette e tabelle ANSI facoltative."""
     scuro = variante == "scuro"
-    # Gli 8 colori ANSI: 0 nero, 1 rosso, 2 verde, 3 giallo, 4 blu, 5 magenta,
-    # 6 ciano, 7 bianco. La palette non ha un blu: al suo posto il terziario
-    # (viola). Nero e bianco seguono la variante: nelle scure il "nero" è quasi
-    # il fondo, nelle chiare è il testo.
+    contesto = f"{palette['nome']} {variante}"
+    # Colori ANSI predefiniti nell'ordine di NOMI_ANSI. Il blu usa il terziario
+    # e il nero e il bianco seguono la variante.
     ansi = [
         v["superficie_alta"] if scuro else v["testo"],
         v["errore"],
@@ -182,12 +195,25 @@ def schema_konsole(palette: dict, variante: str, v: dict) -> str:
         v["accento"],
         v["testo_secondario"] if scuro else v["superficie_alta"],
     ]
+    applica_tabella_ansi(ansi, v.get("ansi", {}), f"{contesto} [{variante}.ansi]")
+    gia_visti = {}
+    for nome, colore in zip(NOMI_ANSI, ansi):
+        esadecimale = colore.upper()
+        if esadecimale in gia_visti:
+            raise ValueError(
+                f"{contesto}: colori ANSI uguali: {gia_visti[esadecimale]} e {nome} ({esadecimale})"
+            )
+        gia_visti[esadecimale] = nome
+
     # Varianti intense: più chiare nelle scure, più scure nelle chiare, cioè con
     # più contrasto sul fondo. Varianti deboli: sfumate verso il fondo.
     verso = BIANCO if scuro else v["testo"]
     intensi = [mescola(c, verso, 0.25) for c in ansi]
     intensi[0] = v["testo_debole"]
     intensi[7] = mescola(v["testo"], BIANCO, 0.5) if scuro else v["superficie"]
+    applica_tabella_ansi(
+        intensi, v.get("ansi_intensi", {}), f"{contesto} [{variante}.ansi_intensi]"
+    )
     deboli = [mescola(c, v["sfondo"], 0.35) for c in ansi]
 
     voci = {
@@ -324,9 +350,9 @@ def main() -> int:
             v = palette[variante]
             nome_schema = f"{compatto}{NOMI_VARIANTE[variante]}"
             (uscita / "color-schemes" / f"{nome_schema}.colors").write_text(
-                schema_kde(palette, variante, v, nome_schema), encoding="utf-8")
+                schema_kde(palette, variante, v, nome_schema), encoding="utf-8", newline="\n")
             (uscita / "konsole" / f"{nome_schema}.colorscheme").write_text(
-                schema_konsole(palette, variante, v), encoding="utf-8")
+                schema_konsole(palette, variante, v), encoding="utf-8", newline="\n")
             voce["schemi"][variante] = nome_schema
 
             immagini = cartella_sfondo / "contents" / (
@@ -339,7 +365,7 @@ def main() -> int:
             for nome_file, larghezza, altezza, riquadro in FORMATI_SFONDO:
                 (immagini / nome_file).write_text(
                     sfondo_svg(palette, variante, v, nome_logo, larghezza, altezza, riquadro),
-                    encoding="utf-8")
+                    encoding="utf-8", newline="\n")
 
         metadati = {
             "KPlugin": {
@@ -351,12 +377,14 @@ def main() -> int:
             }
         }
         (cartella_sfondo / "metadata.json").write_text(
-            json.dumps(metadati, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            json.dumps(metadati, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8", newline="\n")
         riepilogo.append(voce)
         print(f"Generata palette {palette['nome']}: schemi {', '.join(voce['schemi'].values())}")
 
     (uscita / "palettes.json").write_text(
-        json.dumps(riepilogo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        json.dumps(riepilogo, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8", newline="\n")
     return 0
 
 

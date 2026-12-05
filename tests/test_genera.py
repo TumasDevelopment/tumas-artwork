@@ -1,7 +1,6 @@
 """Test di Konsole, KDE, sfondi, dati delle palette e main, inclusi palettes.json e metadata.json.
 
-I confronti dei file sono sui byte. Su Windows genera.py scrive CRLF e questi
-confronti falliscono, quindi i test si eseguono su Linux.
+I confronti dei file sui byte verificano anche le terminazioni LF.
 """
 
 import configparser
@@ -34,6 +33,7 @@ PALETTE = [
 ]
 VARIANTI = ("chiaro", "scuro")
 NOMI_VARIANTE = {"chiaro": "Chiaro", "scuro": "Scuro"}
+NOMI_ANSI = ("nero", "rosso", "verde", "giallo", "blu", "magenta", "ciano", "bianco")
 CARTELLE_IMMAGINI = {"chiaro": "images", "scuro": "images_dark"}
 
 
@@ -118,6 +118,25 @@ class TestColori(unittest.TestCase):
 
 
 class TestKonsole(unittest.TestCase):
+    def palette_di_prova(self):
+        return {
+            "nome": "Palette di prova",
+            "scuro": {
+                "sfondo": "#101010",
+                "superficie": "#181818",
+                "superficie_alta": "#202020",
+                "testo": "#F0F0F0",
+                "testo_secondario": "#C0C0C0",
+                "testo_debole": "#909090",
+                "errore": "#C83030",
+                "successo": "#30C830",
+                "avviso": "#C8C830",
+                "terziario": "#3030C8",
+                "secondario": "#C830C8",
+                "accento": "#30C8C8",
+            },
+        }
+
     def test_sezioni_e_formato_dello_schema(self):
         sezioni_colore = {
             f"{voce}{suffisso}"
@@ -147,7 +166,7 @@ class TestKonsole(unittest.TestCase):
                     "Wallpaper": "",
                 })
 
-    def test_colori_ansi_dai_ruoli_della_palette(self):
+    def test_colori_ansi_dalle_tabelle_e_dai_ruoli_della_palette(self):
         for palette, variante in CASI_PALETTE:
             with self.subTest(palette=palette["id"], variante=variante):
                 colori = palette[variante]
@@ -173,16 +192,92 @@ class TestKonsole(unittest.TestCase):
                         if scuro else colori["superficie"]
                     ),
                 }
-                for indice, ruolo in enumerate(ruoli_ansi):
-                    colore = colori[ruolo]
+                for indice, (nome, ruolo) in enumerate(zip(NOMI_ANSI, ruoli_ansi)):
+                    colore = colori.get("ansi", {}).get(nome, colori[ruolo])
                     attesi[f"Color{indice}"] = colore
                     attesi[f"Color{indice}Faint"] = genera.mescola(colore, colori["sfondo"], 0.35)
                     if 1 <= indice <= 6:
                         destinazione = "#FFFFFF" if scuro else colori["testo"]
                         attesi[f"Color{indice}Intense"] = genera.mescola(colore, destinazione, 0.25)
+                    if nome in colori.get("ansi_intensi", {}):
+                        attesi[f"Color{indice}Intense"] = colori["ansi_intensi"][nome]
                 for sezione, atteso in attesi.items():
                     with self.subTest(sezione=sezione):
                         self.assertEqual(schema[sezione]["Color"], genera.kde(atteso))
+
+    def test_tabella_ansi_parziale(self):
+        palette = self.palette_di_prova()
+        colori = palette["scuro"]
+        atteso = leggi_schema(genera.schema_konsole(palette, "scuro", colori))
+        colori["ansi"] = {"nero": "#203040", "rosso": "#123abc"}
+        atteso["Color0"]["Color"] = genera.kde("#203040")
+        atteso["Color0Faint"]["Color"] = genera.kde(genera.mescola("#203040", colori["sfondo"], 0.35))
+        atteso["Color1"]["Color"] = genera.kde("#123abc")
+        atteso["Color1Faint"]["Color"] = genera.kde(genera.mescola("#123abc", colori["sfondo"], 0.35))
+        atteso["Color1Intense"]["Color"] = genera.kde(genera.mescola("#123abc", "#FFFFFF", 0.25))
+        schema = leggi_schema(genera.schema_konsole(palette, "scuro", colori))
+        self.assertEqual(schema, atteso)
+
+    def test_tabella_ansi_intensi_parziale(self):
+        palette = self.palette_di_prova()
+        colori = palette["scuro"]
+        atteso = leggi_schema(genera.schema_konsole(palette, "scuro", colori))
+        colori["ansi_intensi"] = {"verde": "#008080"}
+        atteso["Color2Intense"]["Color"] = genera.kde("#008080")
+        schema = leggi_schema(genera.schema_konsole(palette, "scuro", colori))
+        self.assertEqual(schema, atteso)
+
+    def test_tabelle_ansi_di_solarized(self):
+        palette = next(palette for palette in PALETTE if palette["id"] == "solarized")
+        for variante in VARIANTI:
+            colori = palette[variante]
+            schema = leggi_schema(genera.schema_konsole(palette, variante, colori))
+            for tabella, suffisso in (("ansi", ""), ("ansi_intensi", "Intense")):
+                for indice, nome in enumerate(NOMI_ANSI):
+                    with self.subTest(variante=variante, tabella=tabella, nome=nome):
+                        self.assertEqual(
+                            schema[f"Color{indice}{suffisso}"]["Color"],
+                            genera.kde(colori[tabella][nome]),
+                        )
+
+    def test_colori_ansi_uguali(self):
+        palette = self.palette_di_prova()
+        colori = palette["scuro"]
+        colori["avviso"] = "#FFB020"
+        messaggio = re.escape("Palette di prova scuro: colori ANSI uguali: giallo e magenta (#FFB020)")
+        for secondo in ("#FFB020", "#ffb020"):
+            with self.subTest(secondario=secondo):
+                variante_con_doppione = dict(colori, secondario=secondo)
+                with self.assertRaisesRegex(ValueError, messaggio):
+                    genera.schema_konsole(palette, "scuro", variante_con_doppione)
+
+        colori["ansi"] = {"magenta": "#ffb020"}
+        with self.assertRaisesRegex(ValueError, messaggio):
+            genera.schema_konsole(palette, "scuro", colori)
+
+    def test_tabelle_ansi_non_valide(self):
+        for tabella in ("ansi", "ansi_intensi"):
+            palette = self.palette_di_prova()
+            colori = palette["scuro"]
+            contesto = re.escape(f"Palette di prova scuro [scuro.{tabella}]")
+            casi = (
+                ({"viola": "#123ABC"}, "chiave ANSI sconosciuta 'viola'"),
+                ({"blu": "#123"}, "colore non valido per 'blu'.*atteso #RRGGBB"),
+                ({"blu": "#123ABG"}, "colore non valido per 'blu'.*atteso #RRGGBB"),
+                ({"blu": 123456}, "colore non valido per 'blu'.*atteso #RRGGBB"),
+                ("#123ABC", "attesa una tabella di colori ANSI"),
+            )
+            for valore, messaggio in casi:
+                with self.subTest(tabella=tabella, valore=valore):
+                    colori[tabella] = valore
+                    with self.assertRaisesRegex(ValueError, f"{contesto}: {messaggio}"):
+                        genera.schema_konsole(palette, "scuro", colori)
+
+    def test_colori_ansi_distinti_nelle_palette_reali(self):
+        for palette, variante in CASI_PALETTE:
+            with self.subTest(palette=palette["id"], variante=variante):
+                schema = leggi_schema(genera.schema_konsole(palette, variante, palette[variante]))
+                self.assertEqual(len({schema[f"Color{i}"]["Color"] for i in range(8)}), 8)
 
     def test_luminanza_del_testo_rispetto_allo_sfondo(self):
         for palette, variante in CASI_PALETTE:
@@ -348,7 +443,9 @@ class TestGenerazione(VerificheSVG):
                 logo = RADICE / palette["logo"]
                 nome_logo = "logo" + logo.suffix
                 with self.subTest(palette=palette["id"], file="metadata.json"):
-                    metadati = json.loads((cartella_sfondo / "metadata.json").read_text(encoding="utf-8"))
+                    dati_metadati = (cartella_sfondo / "metadata.json").read_bytes()
+                    self.assertNotIn(b"\r", dati_metadati)
+                    metadati = json.loads(dati_metadati.decode("utf-8"))
                     self.assertEqual(metadati["KPlugin"]["Id"], compatto)
                     self.assertEqual(metadati["KPlugin"]["Name"], palette["nome"])
 
@@ -408,7 +505,9 @@ class TestGenerazione(VerificheSVG):
                         for nome in voce["schemi"].values()
                     })
 
-            riepilogo = json.loads((uscita / "palettes.json").read_text(encoding="utf-8"))
+            dati_riepilogo = (uscita / "palettes.json").read_bytes()
+            self.assertNotIn(b"\r", dati_riepilogo)
+            riepilogo = json.loads(dati_riepilogo.decode("utf-8"))
             self.assertEqual(riepilogo, riepilogo_atteso)
 
     def test_main_con_sola_variante_scura_e_logo_mancante(self):

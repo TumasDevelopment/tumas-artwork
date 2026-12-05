@@ -10,7 +10,7 @@ un posto solo.
 
 | Cartella | Contenuto |
 |---|---|
-| `palettes/` | Una palette per file TOML: `tumas-it` (predefinita), `tumas-org`, `tumas-net` |
+| `palettes/` | Una palette per file TOML (`tumas-it` predefinita, `tumas-org`, `tumas-net`, `solarized`) |
 | `logos/` | Loghi dei tre marchi, presi dai siti tumas.it, tumas.org e tumas.net |
 | `icons/` | Icona `tumas-os` (logo Tumas IT) nelle misure standard di hicolor |
 | `fonts/` | Public Sans, font dell'interfaccia (JetBrains Mono arriva dai pacchetti Fedora) |
@@ -47,7 +47,7 @@ costruzione di Tumas OS.
 
 Le palette con la tabella `[sistema]` hanno anche la grafica di sistema: avvio,
 splash di Plasma, installatore, pagina finale di Plasma Setup e avatar. La crea
-`scripts/genera-sistema.py`. Per ora la tabella c'è solo in `tumas-it`:
+`scripts/genera-sistema.py`. La tabella di `tumas-it` ha questi valori.
 
 ```toml
 [sistema]
@@ -75,9 +75,9 @@ Per ogni palette escono, in `sistema/<id>/`:
 avatar. Le immagini non contengono testo, perché nel contenitore di
 costruzione non ci sono font.
 
-Per dare la grafica di sistema a un'altra palette, per esempio `tumas-org`,
-`tumas-net` o una futura Solarized, basta aggiungerle la tabella `[sistema]`.
-Una palette nuova va in `palettes/` con le stesse chiavi delle altre.
+Anche `tumas-org`, `tumas-net` e `solarized` hanno la tabella `[sistema]`.
+Una palette nuova va in `palettes/` con le stesse chiavi delle altre e può
+includere `[sistema]` per generare la grafica di sistema.
 
 ## Generare e vedere la grafica
 
@@ -89,12 +89,21 @@ scripts/anteprima.sh
 
 Il risultato finisce in `build/`, che non va nel repository:
 
-- `color-schemes/*.colors`: 6 schemi colore di Plasma (3 palette, chiari e scuri);
-- `konsole/*.colorscheme`: 6 schemi colore del terminale Konsole, con gli
-  stessi nomi (per esempio `TumasITScuro`). Fondo e testo vengono dalla
-  palette, i colori ANSI dai suoi ruoli: rosso `errore`, verde `successo`,
-  giallo `avviso`, blu `terziario` (la palette non ha un blu), magenta
-  `secondario`, ciano `accento`;
+- In `color-schemes/*.colors` ci sono 8 schemi colore di Plasma, uno chiaro e
+  uno scuro per ciascuna delle 4 palette.
+- In `konsole/*.colorscheme` ci sono 8 schemi colore del terminale Konsole, con
+  gli stessi nomi (per esempio `TumasITScuro`). Fondo e testo vengono dalla
+  palette. I colori ANSI normali usano in modo predefinito i ruoli `errore` per
+  il rosso, `successo` per il verde, `avviso` per il giallo, `terziario` per il
+  blu, `secondario` per il magenta e `accento` per il ciano. Nero e bianco
+  dipendono dalla variante. La tabella facoltativa `[<variante>.ansi]` può
+  sostituire singoli colori normali e `[<variante>.ansi_intensi]` può sostituire
+  singoli colori intensi. Entrambe accettano le chiavi `nero`, `rosso`, `verde`,
+  `giallo`, `blu`, `magenta`, `ciano` e `bianco`, con valori `#RRGGBB`.
+  I colori deboli e gli intensi senza un valore esplicito si calcolano dai
+  normali finali, salvo il nero e il bianco intensi che mantengono le regole
+  predefinite della variante. Gli otto colori normali finali devono essere
+  distinti anche se scritti con maiuscole e minuscole diverse.
 - `wallpapers/<Nome>/`: pacchetti sfondo di Plasma, con le immagini chiare
   (`images/`) e scure (`images_dark/`). Plasma sceglie quelle giuste in base
   allo schema colori. In ogni cartella ci sono:

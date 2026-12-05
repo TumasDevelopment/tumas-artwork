@@ -1,20 +1,25 @@
 """Test di Konsole, KDE, sfondi, dati delle palette e main, inclusi palettes.json e metadata.json.
 
-I confronti dei file sui byte verificano anche le terminazioni LF.
+I confronti preservano i byte dei file e verificano che le terminazioni siano LF
+(scrittura con newline="\\n", pensata anche per Windows).
 """
 
 import configparser
 import importlib.util
+import io
 import json
 import math
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
 import tomllib
 import unittest
 import xml.etree.ElementTree as ET
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 RADICE = Path(__file__).resolve().parent.parent
 PERCORSO_GENERA = RADICE / "scripts" / "genera.py"
@@ -85,15 +90,19 @@ class TestPalette(unittest.TestCase):
         self.assertTrue(CASI_PALETTE)
 
     def test_dati_delle_palette(self):
+        varianti = set(VARIANTI)
+        self.assertEqual(varianti, set(NOMI_VARIANTE))
+        self.assertEqual(varianti, set(CARTELLE_IMMAGINI))
         self.assertTrue(PALETTE)
         for palette in PALETTE:
             with self.subTest(palette=palette["id"]):
                 presenti = varianti_presenti(palette)
                 self.assertTrue(presenti)
                 self.assertIsInstance(palette.get("predefinita", False), bool)
-                for variante in presenti:
-                    self.assertIn(variante, NOMI_VARIANTE)
-                    self.assertIn(variante, CARTELLE_IMMAGINI)
+                sottotabelle = {
+                    chiave for chiave, valore in palette.items() if isinstance(valore, dict)
+                } - {"marchio", "sistema"}
+                self.assertLessEqual(sottotabelle, varianti)
                 self.assertIn(palette.get("variante_predefinita"), presenti)
         self.assertEqual(
             [palette["id"] for palette in PALETTE if palette.get("predefinita") is True],
@@ -293,21 +302,26 @@ class TestKonsole(unittest.TestCase):
                     self.assertLess(testo, sfondo)
 
 
-class VerificheSVG(unittest.TestCase):
+class VerificheSVG:
     def controlla_assenza_transform(self, radice_svg):
         for elemento in radice_svg.iter():
             self.assertNotIn("transform", elemento.attrib, msg=f"transform su {elemento.tag}")
+            self.assertNotRegex(
+                elemento.get("style", ""), r"(?i)(?:^|;)\s*transform\s*:",
+                msg=f"transform nello style di {elemento.tag}",
+            )
 
-    def controlla_href_logo(self, immagini, nome_logo):
+    def controlla_href_logo(self, radice_svg, immagini, nome_logo):
         self.assertEqual(len(immagini), 1)
         logo = immagini[0]
+        self.assertIn(logo, radice_svg, msg="Il logo deve essere figlio diretto della radice SVG")
         chiavi = ("href", "{http://www.w3.org/1999/xlink}href")
         riferimenti = [logo.attrib[chiave] for chiave in chiavi if chiave in logo.attrib]
         self.assertEqual(riferimenti, [nome_logo])
         return logo
 
 
-class TestSfondi(VerificheSVG):
+class TestSfondi(VerificheSVG, unittest.TestCase):
     def controlla_viewbox(self, vista, riquadro, *, tolleranza_relativa=0):
         coordinate = re.split(r"[\s,]+", vista.strip())
         self.assertEqual(len(coordinate), 4)
@@ -354,12 +368,12 @@ class TestSfondi(VerificheSVG):
                         with self.subTest(gruppo="radice"):
                             larghezza_file, altezza_file = dimensioni_dal_nome(nome)
                             self.assertEqual(radice_svg.tag, f"{SPAZIO_NOMI_SVG}svg")
-                            # Il ciclo dei nastri riusava larghezza e la radice usciva con width="16".
+                            # Il ciclo dei nastri riusava larghezza, producendo width="16".
                             self.assertEqual(radice_svg.get("width"), larghezza_file)
                             self.assertEqual(radice_svg.get("height"), altezza_file)
                             self.assertNotIn("preserveAspectRatio", radice_svg.attrib)
                         with self.subTest(gruppo="viewBox"):
-                            # Le coordinate frazionarie vengono scritte con dieci cifre significative.
+                            # Le coordinate usano dieci cifre significative.
                             self.controlla_viewbox(radice_svg.attrib["viewBox"], riquadro,
                                                    tolleranza_relativa=1e-9)
                         with self.subTest(gruppo="transform"):
@@ -381,7 +395,7 @@ class TestSfondi(VerificheSVG):
         if nome_logo is None:
             self.assertEqual(immagini, [])
             return
-        logo = self.controlla_href_logo(immagini, nome_logo)
+        logo = self.controlla_href_logo(radice_svg, immagini, nome_logo)
         x, y = (float(logo.get(chiave, "0")) for chiave in ("x", "y"))
         larghezza_logo, altezza_logo = (float(logo.attrib[k]) for k in ("width", "height"))
         x_riquadro, y_riquadro, larghezza_riquadro, altezza_riquadro = riquadro
@@ -393,28 +407,55 @@ class TestSfondi(VerificheSVG):
         self.assertLessEqual(x + larghezza_logo, x_riquadro + larghezza_riquadro)
         self.assertLessEqual(y + altezza_logo, y_riquadro + altezza_riquadro)
 
+    def test_logo_di_lato_dispari_centrato(self):
+        palette, variante = CASI_PALETTE[0]
+        with mock.patch.object(genera, "LATO_LOGO", 761):
+            radice_svg = ET.fromstring(
+                genera.sfondo_svg(palette, variante, palette[variante], "logo-sintetico.svg")
+            )
+        immagini = radice_svg.findall(f".//{SPAZIO_NOMI_SVG}image")
+        logo = self.controlla_href_logo(radice_svg, immagini, "logo-sintetico.svg")
+        x, y, larghezza, altezza = (float(logo.attrib[k]) for k in ("x", "y", "width", "height"))
+        self.assertEqual((larghezza, altezza), (761, 761))
+        self.assertEqual((x + larghezza / 2, y + altezza / 2), (1920, 1080 - 60))
+
     def test_svg_con_dimensioni_e_riquadro_predefiniti(self):
         for palette, variante in CASI_PALETTE:
             with self.subTest(palette=palette["id"], variante=variante):
-                radice_svg = ET.fromstring(genera.sfondo_svg(palette, variante, palette[variante], None))
+                radice_svg = ET.fromstring(
+                    genera.sfondo_svg(palette, variante, palette[variante], None)
+                )
                 self.assertEqual(radice_svg.get("width"), "3840")
                 self.assertEqual(radice_svg.get("height"), "2160")
                 self.controlla_viewbox(radice_svg.attrib["viewBox"], (0, 0, 3840, 2160))
                 self.controlla_assenza_transform(radice_svg)
 
 
-class TestGenerazione(VerificheSVG):
+class TestGenerazione(VerificheSVG, unittest.TestCase):
+    def leggi_testo_generato(self, percorso):
+        dati = percorso.read_bytes()
+        self.assertNotIn(b"\r", dati, msg=str(percorso))
+        return dati.decode("utf-8")
+
     def esegui_genera(self, radice, cartella_temporanea):
         uscita = Path(cartella_temporanea) / "uscita"
-        risultato = subprocess.run(
-            [sys.executable, "-I", "-B", str(PERCORSO_GENERA), str(radice), str(uscita)],
-            cwd=cartella_temporanea,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=120,
-        )
+        try:
+            risultato = subprocess.run(
+                [sys.executable, "-I", "-B", str(PERCORSO_GENERA), str(radice), str(uscita)],
+                cwd=cartella_temporanea,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=120,
+            )
+        except subprocess.TimeoutExpired as errore:
+            stderr, stdout = (
+                flusso.decode("utf-8", errors="replace") if isinstance(flusso, bytes)
+                else flusso or ""
+                for flusso in (errore.stderr, errore.stdout)
+            )
+            self.fail(f"{errore}\nstderr:\n{stderr}\nstdout:\n{stdout}")
         self.assertEqual(risultato.returncode, 0,
                          msg=f"stderr:\n{risultato.stderr}\nstdout:\n{risultato.stdout}")
         return uscita
@@ -443,9 +484,9 @@ class TestGenerazione(VerificheSVG):
                 logo = RADICE / palette["logo"]
                 nome_logo = "logo" + logo.suffix
                 with self.subTest(palette=palette["id"], file="metadata.json"):
-                    dati_metadati = (cartella_sfondo / "metadata.json").read_bytes()
-                    self.assertNotIn(b"\r", dati_metadati)
-                    metadati = json.loads(dati_metadati.decode("utf-8"))
+                    metadati = json.loads(
+                        self.leggi_testo_generato(cartella_sfondo / "metadata.json")
+                    )
                     self.assertEqual(metadati["KPlugin"]["Id"], compatto)
                     self.assertEqual(metadati["KPlugin"]["Name"], palette["nome"])
 
@@ -461,21 +502,27 @@ class TestGenerazione(VerificheSVG):
                         descrizione = f"{palette['nome']} {NOMI_VARIANTE[variante]}"
                         with self.subTest(gruppo="Konsole"):
                             percorso_konsole = uscita / "konsole" / f"{nome_schema}.colorscheme"
-                            testo_konsole = percorso_konsole.read_bytes().decode("utf-8")
+                            testo_konsole = self.leggi_testo_generato(percorso_konsole)
                             konsole = leggi_schema(testo_konsole)
                             self.assertEqual(konsole["General"]["Description"], descrizione)
                             esadecimale = colori["sfondo"].lstrip("#")
-                            sfondo_rgb = ",".join(str(int(esadecimale[i:i + 2], 16)) for i in (0, 2, 4))
+                            sfondo_rgb = ",".join(
+                                str(int(esadecimale[i:i + 2], 16)) for i in (0, 2, 4)
+                            )
                             self.assertEqual(konsole["Background"]["Color"], sfondo_rgb)
-                            self.assertEqual(testo_konsole, genera.schema_konsole(palette, variante, colori))
+                            self.assertEqual(
+                                testo_konsole, genera.schema_konsole(palette, variante, colori)
+                            )
 
                         with self.subTest(gruppo="KDE"):
                             percorso_kde = uscita / "color-schemes" / f"{nome_schema}.colors"
-                            testo_kde = percorso_kde.read_bytes().decode("utf-8")
+                            testo_kde = self.leggi_testo_generato(percorso_kde)
                             kde = leggi_schema(testo_kde)
                             self.assertEqual(kde["General"]["ColorScheme"], nome_schema)
                             self.assertEqual(kde["General"]["Name"], descrizione)
-                            self.assertEqual(testo_kde, genera.schema_kde(palette, variante, colori, nome_schema))
+                            self.assertEqual(
+                                testo_kde, genera.schema_kde(palette, variante, colori, nome_schema)
+                            )
 
                         with self.subTest(gruppo="cartella e logo"):
                             self.assertEqual({file.name for file in immagini.iterdir()},
@@ -483,16 +530,17 @@ class TestGenerazione(VerificheSVG):
                             self.assertEqual((immagini / nome_logo).read_bytes(), logo.read_bytes())
                         for nome, larghezza, altezza, riquadro in genera.FORMATI_SFONDO:
                             with self.subTest(gruppo="SVG", formato=nome):
-                                testo_svg = (immagini / nome).read_bytes().decode("utf-8")
+                                testo_svg = self.leggi_testo_generato(immagini / nome)
                                 radice_svg = ET.fromstring(testo_svg)
                                 rettangolo = radice_svg.find(f".//{SPAZIO_NOMI_SVG}rect")
                                 self.assertIsNotNone(rettangolo)
                                 self.assertEqual(rettangolo.get("fill"), colori["sfondo"])
                                 loghi = radice_svg.findall(f".//{SPAZIO_NOMI_SVG}image")
-                                self.controlla_href_logo(loghi, nome_logo)
+                                self.controlla_href_logo(radice_svg, loghi, nome_logo)
                                 self.controlla_assenza_transform(radice_svg)
                                 self.assertEqual(testo_svg, genera.sfondo_svg(
-                                    palette, variante, colori, nome_logo, larghezza, altezza, riquadro
+                                    palette, variante, colori, nome_logo,
+                                    larghezza, altezza, riquadro,
                                 ))
 
             for cartella, estensione in (("color-schemes", ".colors"), ("konsole", ".colorscheme")):
@@ -505,10 +553,35 @@ class TestGenerazione(VerificheSVG):
                         for nome in voce["schemi"].values()
                     })
 
-            dati_riepilogo = (uscita / "palettes.json").read_bytes()
-            self.assertNotIn(b"\r", dati_riepilogo)
-            riepilogo = json.loads(dati_riepilogo.decode("utf-8"))
+            riepilogo = json.loads(self.leggi_testo_generato(uscita / "palettes.json"))
             self.assertEqual(riepilogo, riepilogo_atteso)
+
+    def test_main_sistema_scrive_testo_in_lf(self):
+        def controlla_svg(comando, **_):
+            self.leggi_testo_generato(Path(comando[-1]))
+
+        script = RADICE / "scripts" / "genera-sistema.py"
+        with tempfile.TemporaryDirectory() as cartella_temporanea:
+            uscita = Path(cartella_temporanea)
+            with (
+                mock.patch.object(sys, "argv", [str(script), str(RADICE), str(uscita)]),
+                mock.patch("shutil.which", return_value="rsvg-convert"),
+                mock.patch("subprocess.run", side_effect=controlla_svg) as converti,
+                redirect_stdout(io.StringIO()),
+                self.assertRaises(SystemExit) as esito,
+            ):
+                runpy.run_path(str(script), run_name="__main__")
+            self.assertEqual(esito.exception.code, 0)
+            converti.assert_called()
+            for nome in (
+                "temi.json",
+                "tumas-it/anaconda/fedora.css",
+                "tumas-it/plymouth/tumas-it.plymouth",
+                "tumas-it/splash/Splash.qml",
+                "tumas-it/splash/images/anello.svg",
+            ):
+                with self.subTest(file=nome):
+                    self.leggi_testo_generato(uscita / "sistema" / nome)
 
     def test_main_con_sola_variante_scura_e_logo_mancante(self):
         percorso_tumas_it = RADICE / "palettes" / "tumas-it.toml"

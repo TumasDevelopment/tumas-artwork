@@ -125,7 +125,7 @@ class Pittore:
     def png(self, svg: str, uscita: Path, larghezza: int, altezza: int) -> None:
         self.contatore += 1
         sorgente = self.lavoro / f"disegno-{self.contatore:04d}.svg"
-        sorgente.write_text(svg, encoding="utf-8")
+        sorgente.write_text(svg, encoding="utf-8", newline="\n")
         uscita.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run(
             ["rsvg-convert", "--width", str(larghezza), "--height", str(altezza),
@@ -384,7 +384,7 @@ def genera_plymouth(t: Tema, p: Pittore, cartella: Path) -> None:
         p.png(documento(l, l, filtro_tratti("luce", l * 0.025), corpo),
               cartella / f"throbber-{n + 1:04d}.png", l, l)
 
-    (cartella / f"{t.id}.plymouth").write_text(testo_plymouth(t), encoding="utf-8")
+    (cartella / f"{t.id}.plymouth").write_text(testo_plymouth(t), encoding="utf-8", newline="\n")
 
 
 # --- Splash di Plasma ---------------------------------------------------------
@@ -488,11 +488,11 @@ def genera_splash(t: Tema, p: Pittore, cartella: Path) -> None:
     # SVG vettoriale per QtSvg: solo tracciati, niente filtri.
     (immagini / "anello.svg").write_text(
         documento(128, 128, "", anello_segmenti(64, 64, 50, 11, t.anello, vuoto=8)),
-        encoding="utf-8")
+        encoding="utf-8", newline="\n")
 
     qml = (SPLASH_QML.replace("@SFONDO@", t.sfondo).replace("@NOME@", t.nome)
            .replace("@SITO@", t.sito))
-    (cartella / "Splash.qml").write_text(qml, encoding="utf-8")
+    (cartella / "Splash.qml").write_text(qml, encoding="utf-8", newline="\n")
 
 
 # --- Plasma Setup -------------------------------------------------------------
@@ -658,7 +658,7 @@ def genera_anaconda(t: Tema, p: Pittore, cartella: Path) -> None:
     p.png(documento(w, h, defs, corpo), cartella / "topbar-bg.png", w, h)
 
     css = FEDORA_CSS.replace("@NOME@", t.nome).replace("@COLORE@", t.superficie_alta)
-    (cartella / "fedora.css").write_text(css, encoding="utf-8")
+    (cartella / "fedora.css").write_text(css, encoding="utf-8", newline="\n")
 
 
 # --- Principale ---------------------------------------------------------------
@@ -704,7 +704,7 @@ def main() -> int:
         print("Nessuna palette ha la tabella [sistema].", file=sys.stderr)
         return 1
     (uscita / "sistema" / "temi.json").write_text(
-        json.dumps(temi, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        json.dumps(temi, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     return 0
 
 

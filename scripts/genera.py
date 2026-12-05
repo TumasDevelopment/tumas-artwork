@@ -24,6 +24,7 @@ import tomllib
 from pathlib import Path
 
 LARGHEZZA, ALTEZZA = 3840, 2160
+LATO_LOGO = 760
 NOMI_VARIANTE = {"scuro": "Scuro", "chiaro": "Chiaro"}
 NOMI_ANSI = ("nero", "rosso", "verde", "giallo", "blu", "magenta", "ciano", "bianco")
 BIANCO, NERO = "#FFFFFF", "#000000"
@@ -269,10 +270,10 @@ def sfondo_svg(palette: dict, variante: str, v: dict, nome_logo: str | None,
 
     logo = ""
     if nome_logo:
-        lato = 760
+        lato = LATO_LOGO
         logo = (
-            f'  <image href="{nome_logo}" x="{(LARGHEZZA - lato) // 2}" '
-            f'y="{(ALTEZZA - lato) // 2 - 60}" width="{lato}" height="{lato}" '
+            f'  <image href="{nome_logo}" x="{(LARGHEZZA - lato) / 2:.10g}" '
+            f'y="{(ALTEZZA - lato) / 2 - 60:.10g}" width="{lato}" height="{lato}" '
             f'preserveAspectRatio="xMidYMid meet"/>\n'
         )
 

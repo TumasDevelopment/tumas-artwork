@@ -32,6 +32,11 @@ errore = "#B3261E"
 avviso = "#8A4E1B"
 successo = "#1E6B3A"
 
+# Magenta ANSI di Konsole: senza questa tabella sarebbe uguale al giallo
+# (secondario e avviso sono tutti e due #8A4E1B). Prugna ricavata, 5,8:1 sul fondo.
+[chiaro.ansi]
+magenta = "#8E4A7A"
+
 [scuro]
 origine = "sito"
 sfondo = "#0D1117"
@@ -48,3 +53,9 @@ terziario = "#9DBBD3"
 errore = "#F28B82"
 avviso = "#E6C07B"
 successo = "#81C995"
+
+# Grafica di sistema (vedi tumas-it.toml). Colori dal CSS di https://tumas.org.
+[sistema]
+variante = "chiaro"                           # fondo e testo presi da [chiaro]
+anello = ["#1E5F4F", "#7FB3A0", "#C9935A"]    # --bosco, salvia del logo, --barra-ambra
+bagliore = ["#7FB3A0", "#D9BD8F"]             # alone salvia dello sfondo del sito, ambra del tema scuro

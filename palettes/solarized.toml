@@ -1,0 +1,107 @@
+# Palette Solarized, di Ethan Schoonover, nelle varianti scura e chiara.
+# Fonte dei 16 colori: https://raw.githubusercontent.com/altercation/solarized/master/README.md
+#   base03 #002B36  base02 #073642  base01 #586E75  base00 #657B83
+#   base0  #839496  base1  #93A1A1  base2  #EEE8D5  base3  #FDF6E3
+#   yellow #B58900  orange #CB4B16  red    #DC322F  magenta #D33682
+#   violet #6C71C4  blue   #268BD2  cyan   #2AA198  green  #859900
+# Fondi e colori ANSI sono quelli originali. Molti colori originali usati come
+# testo non arrivano a 4,5:1 (WCAG 2.2 AA): nei ruoli di testo ne è cambiata
+# solo la luminosità, con la stessa tinta, fino a superare la soglia.
+# Ogni coppia testo/sfondo è verificata da scripts/contrasto.py.
+# Solarized non ha un logo: si usa quello di Tumas IT.
+
+id = "solarized"
+nome = "Solarized"
+sito = "https://ethanschoonover.com/solarized/"
+logo = "logos/tumas-it/tumas-it.png"
+predefinita = false
+variante_predefinita = "scuro"
+
+[marchio]
+logo = "#268BD2"                       # blue
+ciano = "#2AA198"                      # cyan
+viola = "#6C71C4"                      # violet
+giallo = "#B58900"                     # yellow
+magenta = "#D33682"                    # magenta
+
+[scuro]
+origine = "ricavata"
+sfondo = "#002B36"                     # base03
+superficie = "#04303C"                 # a metà tra base03 e base02
+superficie_alta = "#073642"            # base02
+testo = "#C0C4BB"                      # a metà tra base1 e base2 (base0 su base02 fa 4,1:1)
+testo_secondario = "#93A1A1"           # base1
+testo_debole = "#8E9E9F"               # base0 schiarito
+accento = "#3F9CDC"                    # blue schiarito
+accento_hover = "#65B0E3"              # accento con il 20% di bianco
+testo_su_accento = "#002B36"           # base03
+secondario = "#DF6EA5"                 # magenta schiarito
+terziario = "#8B8FD0"                  # violet schiarito
+errore = "#E7706E"                     # red schiarito
+avviso = "#BA8D00"                     # yellow schiarito
+successo = "#899E00"                   # green schiarito
+
+# Colori ANSI di Konsole: la tabella del README di Solarized (0-7 e 8-15).
+[scuro.ansi]
+nero = "#073642"                       # base02
+rosso = "#DC322F"
+verde = "#859900"
+giallo = "#B58900"
+blu = "#268BD2"
+magenta = "#D33682"
+ciano = "#2AA198"
+bianco = "#EEE8D5"                     # base2
+
+[scuro.ansi_intensi]
+nero = "#002B36"                       # base03
+rosso = "#CB4B16"                      # orange
+verde = "#586E75"                      # base01
+giallo = "#657B83"                     # base00
+blu = "#839496"                        # base0
+magenta = "#6C71C4"                    # violet
+ciano = "#93A1A1"                      # base1
+bianco = "#FDF6E3"                     # base3
+
+[chiaro]
+origine = "ricavata"
+sfondo = "#FDF6E3"                     # base3
+superficie = "#FEFAF1"                 # base3 con il 50% di bianco
+superficie_alta = "#EEE8D5"            # base2
+testo = "#073642"                      # base02 (base00 su base2 fa 3,6:1)
+testo_secondario = "#30525C"           # a metà tra base02 e base01
+testo_debole = "#576970"               # base00 scurito
+accento = "#2074AF"                    # blue scurito
+accento_hover = "#1A5D8C"              # accento con il 20% di nero
+testo_su_accento = "#FDF6E3"           # base3
+secondario = "#CB2C79"                 # magenta scurito
+terziario = "#6166C0"                  # violet scurito
+errore = "#D72724"                     # red scurito
+avviso = "#8C6A00"                     # yellow scurito
+successo = "#667500"                   # green scurito
+
+# Solarized usa gli stessi 16 colori nel terminale chiaro e in quello scuro.
+[chiaro.ansi]
+nero = "#073642"
+rosso = "#DC322F"
+verde = "#859900"
+giallo = "#B58900"
+blu = "#268BD2"
+magenta = "#D33682"
+ciano = "#2AA198"
+bianco = "#EEE8D5"
+
+[chiaro.ansi_intensi]
+nero = "#002B36"
+rosso = "#CB4B16"
+verde = "#586E75"
+giallo = "#657B83"
+blu = "#839496"
+magenta = "#6C71C4"
+ciano = "#93A1A1"
+bianco = "#FDF6E3"
+
+# Grafica di sistema (vedi tumas-it.toml).
+[sistema]
+variante = "scuro"                            # fondo e testo presi da [scuro]
+anello = ["#268BD2", "#2AA198", "#6C71C4"]    # blue, cyan, violet
+bagliore = ["#268BD2", "#2AA198"]             # blue, cyan

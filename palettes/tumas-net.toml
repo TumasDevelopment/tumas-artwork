@@ -33,6 +33,13 @@ errore = "#FF6B7A"
 avviso = "#FFB020"
 successo = "#7FB3A0"
 
+# Colori ANSI di Konsole che non vengono dai ruoli: senza questa tabella giallo
+# (avviso) e magenta (secondario) sarebbero tutti e due ambra, e il blu
+# (terziario) sarebbe rosa. Blu: il --m #5865F2 del sito, schiarito per il fondo.
+[scuro.ansi]
+blu = "#6D79F4"
+magenta = "#FF3D82"
+
 [chiaro]
 origine = "ricavata"
 sfondo = "#F6F7F9"
@@ -49,3 +56,13 @@ terziario = "#C2185B"
 errore = "#C42335"
 avviso = "#9A5B00"
 successo = "#3D7563"
+
+[chiaro.ansi]
+blu = "#515EF1"                        # --m #5865F2 del sito, scurito per il fondo chiaro
+magenta = "#C2185B"
+
+# Grafica di sistema (vedi tumas-it.toml). Colori dal CSS di https://tumas.net.
+[sistema]
+variante = "scuro"                            # fondo e testo presi da [scuro]
+anello = ["#A8E10C", "#FFB020", "#FF3D82"]    # --lime, --ambra, --rosa del sito
+bagliore = ["#A8E10C", "#5865F2"]             # i due aloni radiali dello sfondo del sito

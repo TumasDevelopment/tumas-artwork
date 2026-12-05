@@ -86,6 +86,11 @@ class Tema:
     bagliore: list[str]    # alone del logo: dall'interno verso l'esterno
     pulsanti: list[str]    # sfumatura dei pulsanti del sito
     logo: str              # nome della copia del logo nella cartella di lavoro
+    predefinita: bool = False
+
+    @property
+    def prefisso_avatar(self) -> str:
+        return "Tumas" if self.predefinita else self.nome
 
 
 def leggi_tema(palette: dict, percorso: Path, logo: str) -> Tema:
@@ -110,7 +115,7 @@ def leggi_tema(palette: dict, percorso: Path, logo: str) -> Tema:
         id=identificativo, nome=palette["nome"], sito=sito, variante=variante,
         sfondo=v["sfondo"], superficie=v["superficie"], superficie_alta=v["superficie_alta"],
         testo=v["testo"], anello=sistema["anello"], bagliore=sistema["bagliore"],
-        pulsanti=pulsanti, logo=logo)
+        pulsanti=pulsanti, logo=logo, predefinita=palette.get("predefinita", False))
 
 
 # --- Disegno ------------------------------------------------------------------
@@ -523,18 +528,18 @@ def genera_avatar(t: Tema, p: Pittore, cartella: Path) -> list[str]:
 
     defs_alone, corpo_alone = alone("alone", t.bagliore, c, c, l * 0.5, forza=1.4)
     lato_logo = l * 0.58
-    disegni["Tumas Logo"] = (
+    disegni["Logo"] = (
         defs_alone + filtro_neon("neon", t.bagliore, lato_logo),
         fondo(l, l, t.sfondo) + corpo_alone + logo(t.logo, c, c, lato_logo, "neon"))
 
     defs_b, corpo_b = bagliori(l, l, [("b1", t.anello[-1], c, c, l * 0.45, 0.30)])
-    disegni["Tumas Anello"] = (
+    disegni["Anello"] = (
         defs_b,
         fondo(l, l, t.sfondo) + corpo_b
         + anello_segmenti(c, c, l * 0.33, l * 0.07, t.anello, vuoto=10, rotazione=45))
 
     defs_b, corpo_b = bagliori(l, l, [("b1", t.anello[0], c, c, l * 0.30, 0.55)])
-    disegni["Tumas Orbite"] = (
+    disegni["Orbite"] = (
         defs_b + gradiente_lineare("banda", t.anello, 0, 0, l, l),
         fondo(l, l, t.sfondo) + corpo_b
         + orbite(c, c, "banda", t.anello,
@@ -552,7 +557,7 @@ def genera_avatar(t: Tema, p: Pittore, cartella: Path) -> list[str]:
     defs_b, corpo_b = bagliori(l, l, [
         ("b1", t.anello[0], l * 0.20, l * 0.15, l * 0.60, 0.50),
         ("b2", t.anello[-1], l * 0.85, l * 0.30, l * 0.55, 0.45)])
-    disegni["Tumas Nastri"] = (
+    disegni["Nastri"] = (
         defs_b + gradiente_lineare("banda", t.anello, 0, 0, l, 0),
         fondo(l, l, t.sfondo) + corpo_b
         + nastri(curve, "banda", [(40, 0.07), (20, 0.12), (6, 0.85)], 1.5))
@@ -561,17 +566,20 @@ def genera_avatar(t: Tema, p: Pittore, cartella: Path) -> list[str]:
         ("b1", t.anello[0], l * 0.32, l * 0.34, l * 0.62, 0.85),
         ("b2", t.anello[1], l * 0.70, l * 0.55, l * 0.55, 0.75),
         ("b3", t.anello[-1], l * 0.45, l * 0.82, l * 0.50, 0.75)])
-    disegni["Tumas Bagliore"] = (defs_b, fondo(l, l, t.sfondo) + corpo_b)
+    disegni["Bagliore"] = (defs_b, fondo(l, l, t.sfondo) + corpo_b)
 
-    disegni["Tumas Sfumatura"] = (
+    disegni["Sfumatura"] = (
         gradiente_lineare("pulsanti", t.pulsanti, 0, 0, l, l),
         f'<rect width="{l}" height="{l}" fill="url(#pulsanti)"/>\n'
         + anello_segmenti(c, c, l * 0.30, l * 0.055, [t.testo, t.testo], vuoto=12,
                           rotazione=-30, coda=0.25))
 
-    for nome, (defs, corpo) in disegni.items():
+    nomi = []
+    for disegno, (defs, corpo) in disegni.items():
+        nome = f"{t.prefisso_avatar} {disegno}"
         p.png(documento(l, l, defs, corpo), cartella / f"{nome}.png", l, l)
-    return list(disegni)
+        nomi.append(nome)
+    return nomi
 
 
 # --- Anaconda -----------------------------------------------------------------
@@ -671,7 +679,8 @@ def main() -> int:
         print("Manca rsvg-convert (pacchetto librsvg2-tools).", file=sys.stderr)
         return 1
     radice, uscita = Path(sys.argv[1]), Path(sys.argv[2])
-    temi = []
+    temi_da_generare = []
+    prefissi_avatar: dict[str, Tema] = {}
 
     for percorso in sorted((radice / "palettes").glob("*.toml")):
         with percorso.open("rb") as f:
@@ -682,6 +691,18 @@ def main() -> int:
         if not logo_originale.is_file():
             raise SystemExit(f"{percorso.name}: logo {palette['logo']} non trovato")
         tema = leggi_tema(palette, percorso, "logo" + logo_originale.suffix)
+        # A parità di prefisso coincidono tutti i nomi degli avatar.
+        precedente = prefissi_avatar.get(tema.prefisso_avatar)
+        if precedente is not None:
+            raise SystemExit(
+                f"Nomi di avatar duplicati (prefisso {tema.prefisso_avatar!r}) per i temi "
+                f"{precedente.nome!r} ({precedente.id}) e {tema.nome!r} ({tema.id})"
+            )
+        prefissi_avatar[tema.prefisso_avatar] = tema
+        temi_da_generare.append((tema, logo_originale))
+
+    temi = []
+    for tema, logo_originale in temi_da_generare:
         cartella = uscita / "sistema" / tema.id
         if cartella.exists():
             shutil.rmtree(cartella)

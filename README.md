@@ -35,14 +35,30 @@ di Tumas IT e Tumas Development.
 
 ## Contrasto
 
-`scripts/contrasto.py` verifica le WCAG 2.2, livello AA:
+Nel quadro dell'European Accessibility Act (direttiva UE 2019/882),
+`scripts/contrasto.py` usa come riferimento tecnico EN 301 549 V3.2.1, versione
+armonizzata ai sensi della direttiva UE 2016/2102. Per web e software, le
+clausole 9.1.4.3 / 11.1.4.3 e 9.1.4.11 / 11.1.4.11 richiamano i criteri
+1.4.3 e 1.4.11 delle WCAG 2.1 AA, con le stesse soglie delle WCAG 2.2 AA.
+[European Accessibility Act](https://eur-lex.europa.eu/eli/dir/2019/882/oj) ·
+[Decisione di esecuzione UE 2021/1339](https://eur-lex.europa.eu/eli/dec_impl/2021/1339/oj) ·
+[EN 301 549 V3.2.1](https://www.etsi.org/deliver/etsi_en/301500_301599/301549/03.02.01_60/en_301549v030201p.pdf)
 
-- tutti i testi hanno contrasto di almeno 4,5:1 su tutti i fondi;
-- anche accenti e colori di stato, usati come testo, hanno almeno 4,5:1;
-- l'accento al passaggio del mouse ha almeno 3:1 sullo sfondo.
+- Testi, accenti e colori di stato usati come testo devono raggiungere 4,5:1
+  su `sfondo`, `superficie` e `superficie_alta`. `testo_su_accento` deve
+  raggiungere 4,5:1 su `accento` e `accento_hover`. Il criterio 1.4.3 ammette
+  3:1 per il testo grande, ma il controllo usa 4,5:1 per tutti i testi perché
+  la dimensione finale non è nota.
+- In Konsole, `Foreground`, `ForegroundIntense` e i colori ANSI normali e
+  intensi dello schema generato devono raggiungere 4,5:1 su `Background`. Sono
+  esclusi i colori usati come fondo (`Color0` e `Color0Intense` nello scuro,
+  `Color7` e `Color7Intense` nel chiaro) e le voci `Faint` del testo attenuato
+  (SGR 2).
+- `accento_hover` deve raggiungere 3:1 su `sfondo`, la soglia del criterio
+  1.4.11 per componenti dell'interfaccia e grafica.
 
-Se una regola non è rispettata, la generazione si ferma, sia qui sia nella
-costruzione di Tumas OS.
+Il controllo precede la generazione della grafica sia nell'anteprima sia nella
+costruzione di Tumas OS. Una violazione interrompe la generazione.
 
 ## Grafica di sistema
 
@@ -69,7 +85,7 @@ Per ogni palette escono, in `sistema/<id>/`:
 | `plymouth/` | tema `two-step` `<id>.plymouth`, `watermark.png` (logo con alone), `throbber-0001…0060.png` (anello che gira, un giro ogni 2 secondi) | avvio e spegnimento |
 | `splash/` | `Splash.qml`, `images/logo.png`, `images/anello.svg` | splash di Plasma dopo l'accesso |
 | `plasma-setup/` | `tumas-benvenuto.png`, trasparente, va bene su fondo chiaro e scuro | pagina finale di Plasma Setup |
-| `avatar/` | 6 immagini 512×512 | immagini dell'account nelle Impostazioni |
+| `avatar/` | 6 immagini 512×512 con il nome del tema. Il tema predefinito usa i nomi «Tumas …» | immagini dell'account nelle Impostazioni |
 | `anaconda/` | `sidebar-bg.png`, `sidebar-logo.png`, `topbar-bg.png`, `anaconda_header.png`, `fedora.css` | installatore (`images/product.img` della ISO) |
 
 `sistema/temi.json` elenca i temi generati: id, nome, variante, tema Plymouth e

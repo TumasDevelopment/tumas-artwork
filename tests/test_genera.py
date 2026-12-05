@@ -146,6 +146,50 @@ class TestKonsole(unittest.TestCase):
             },
         }
 
+    def test_schema_senza_tabelle_ansi_identico_al_precedente(self):
+        # Valori e ordine delle sezioni prodotti prima dell'estrazione di colori_konsole.
+        sezioni = (
+            ("Background", "16,16,16"),
+            ("BackgroundFaint", "16,16,16"),
+            ("BackgroundIntense", "24,24,24"),
+            ("Color0", "32,32,32"),
+            ("Color0Faint", "26,26,26"),
+            ("Color0Intense", "144,144,144"),
+            ("Color1", "200,48,48"),
+            ("Color1Faint", "136,37,37"),
+            ("Color1Intense", "214,100,100"),
+            ("Color2", "48,200,48"),
+            ("Color2Faint", "37,136,37"),
+            ("Color2Intense", "100,214,100"),
+            ("Color3", "200,200,48"),
+            ("Color3Faint", "136,136,37"),
+            ("Color3Intense", "214,214,100"),
+            ("Color4", "48,48,200"),
+            ("Color4Faint", "37,37,136"),
+            ("Color4Intense", "100,100,214"),
+            ("Color5", "200,48,200"),
+            ("Color5Faint", "136,37,136"),
+            ("Color5Intense", "214,100,214"),
+            ("Color6", "48,200,200"),
+            ("Color6Faint", "37,136,136"),
+            ("Color6Intense", "100,214,214"),
+            ("Color7", "192,192,192"),
+            ("Color7Faint", "130,130,130"),
+            ("Color7Intense", "248,248,248"),
+            ("Foreground", "240,240,240"),
+            ("ForegroundFaint", "162,162,162"),
+            ("ForegroundIntense", "248,248,248"),
+        )
+        atteso = (
+            "# Schema colori Palette di prova scuro per Konsole, generato da\n"
+            "# tumas-artwork/scripts/genera.py: non modificarlo a mano.\n\n"
+            + "".join(f"[{nome}]\nColor={colore}\n\n" for nome, colore in sezioni)
+            + "[General]\nBlur=false\nColorRandomization=false\n"
+            "Description=Palette di prova Scuro\nOpacity=1\nWallpaper=\n"
+        )
+        palette = self.palette_di_prova()
+        self.assertEqual(genera.schema_konsole(palette, "scuro", palette["scuro"]), atteso)
+
     def test_sezioni_e_formato_dello_schema(self):
         sezioni_colore = {
             f"{voce}{suffisso}"

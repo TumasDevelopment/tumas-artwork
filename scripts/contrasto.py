@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Verifica il contrasto delle palette Tumas secondo le WCAG 2.2, livello AA.
+"""Verifica il contrasto delle palette Tumas nel quadro dell'European Accessibility
+Act (direttiva UE 2019/882), usando come riferimento tecnico EN 301 549 V3.2.1,
+armonizzata ai sensi della direttiva UE 2016/2102.
+Per web e software, le clausole 9.1.4.3 / 11.1.4.3 e 9.1.4.11 / 11.1.4.11
+richiamano i criteri WCAG 2.1 AA 1.4.3 e 1.4.11. Le WCAG 2.2 AA mantengono
+le stesse soglie. Il controllo usa 4,5:1 per tutti i testi, anche se il minimo
+per il testo grande è 3:1, perché la dimensione finale non è nota.
 
 Uso: python3 -I scripts/contrasto.py palettes/
 
@@ -7,17 +13,27 @@ Regole controllate per ogni variante (chiaro/scuro) di ogni palette:
   - testi (testo, testo_secondario, testo_debole) su sfondo, superficie e
     superficie_alta: almeno 4,5:1 (criterio 1.4.3, testo normale);
   - colori usati come testo (accento, secondario, terziario, errore, avviso,
-    successo) su sfondo e superficie: almeno 4,5:1;
+    successo) su sfondo, superficie e superficie_alta: almeno 4,5:1;
   - testo_su_accento su accento e accento_hover: almeno 4,5:1;
-  - accento_hover su sfondo: almeno 3:1 (criterio 1.4.11, componenti grafici).
+  - accento_hover su sfondo: almeno 3:1 (criterio 1.4.11, componenti grafici);
+  - Konsole: Foreground, ForegroundIntense e colori ANSI normali e intensi
+    effettivi su Background, almeno 4,5:1. Sono esclusi i colori usati come
+    fondo (Color0 e Color0Intense nello scuro, Color7 e Color7Intense nel
+    chiaro) e le voci Faint, destinate al testo attenuato (SGR 2).
 
 Esce con codice 1 se una regola non è rispettata.
 Richiede Python 3.11 o successivo (modulo tomllib).
 """
 
+import importlib.util
 import sys
 import tomllib
 from pathlib import Path
+
+# Con python3 -I la cartella dello script non è in sys.path.
+_specifica = importlib.util.spec_from_file_location("genera", Path(__file__).with_name("genera.py"))
+genera = importlib.util.module_from_spec(_specifica)
+_specifica.loader.exec_module(genera)
 
 CHIAVI = (
     "sfondo", "superficie", "superficie_alta",
@@ -52,29 +68,42 @@ def contrasto(a: str, b: str) -> float:
     return (la + 0.05) / (lb + 0.05)
 
 
-def controlla_variante(nome: str, v: dict) -> list[str]:
+def controlla_variante(nome: str, palette: dict, variante: str) -> list[str]:
+    v = palette[variante]
     errori = []
     mancanti = [k for k in CHIAVI if k not in v]
     if mancanti:
         return [f"{nome}: chiavi mancanti: {', '.join(mancanti)}"]
 
-    def regola(primo: str, secondo: str, minimo: float) -> None:
-        c = contrasto(v[primo], v[secondo])
+    def regola(colori: dict[str, str], primo: str, secondo: str, minimo: float) -> None:
+        c = contrasto(colori[primo], colori[secondo])
         if c < minimo:
             errori.append(
-                f"{nome}: {primo} {v[primo]} su {secondo} {v[secondo]} = {c:.2f}:1 "
+                f"{nome}: {primo} {colori[primo]} su {secondo} {colori[secondo]} = {c:.2f}:1 "
                 f"(minimo {minimo}:1)"
             )
 
-    for t in TESTI:
+    for t in TESTI + COLORI_COME_TESTO:
         for s in SFONDI:
-            regola(t, s, 4.5)
-    for t in COLORI_COME_TESTO:
-        for s in ("sfondo", "superficie"):
-            regola(t, s, 4.5)
-    regola("testo_su_accento", "accento", 4.5)
-    regola("testo_su_accento", "accento_hover", 4.5)
-    regola("accento_hover", "sfondo", 3.0)
+            regola(v, t, s, 4.5)
+    regola(v, "testo_su_accento", "accento", 4.5)
+    regola(v, "testo_su_accento", "accento_hover", 4.5)
+    regola(v, "accento_hover", "sfondo", 3.0)
+
+    try:
+        konsole = genera.colori_konsole(palette, variante, v)
+    except ValueError as errore:
+        return errori + [str(errore)]
+
+    for voce in ("Foreground", "ForegroundIntense"):
+        regola(konsole, voce, "Background", 4.5)
+    # Il nero nello scuro e il bianco nel chiaro fanno da fondo.
+    # Le voci Faint sono volutamente escluse: sono per il testo attenuato (SGR 2).
+    indice_fondo = 0 if variante == "scuro" else 7
+    for indice in range(8):
+        if indice != indice_fondo:
+            regola(konsole, f"Color{indice}", "Background", 4.5)
+            regola(konsole, f"Color{indice}Intense", "Background", 4.5)
     return errori
 
 
@@ -89,12 +118,13 @@ def main() -> int:
     for percorso in file_palette:
         with percorso.open("rb") as f:
             palette = tomllib.load(f)
+        palette.setdefault("nome", percorso.stem)
         varianti = [k for k in ("scuro", "chiaro") if k in palette]
         if palette.get("variante_predefinita") not in varianti:
             errori.append(f"{percorso.name}: variante_predefinita non valida")
         for var in varianti:
-            nome = f"{palette.get('nome', percorso.stem)} ({var})"
-            trovati = controlla_variante(nome, palette[var])
+            nome = f"{palette['nome']} ({var})"
+            trovati = controlla_variante(nome, palette, var)
             errori += trovati
             minimo = min(
                 contrasto(palette[var][t], palette[var][s]) for t in TESTI for s in SFONDI
@@ -108,7 +138,8 @@ def main() -> int:
         for e in errori:
             print(f"  - {e}", file=sys.stderr)
         return 1
-    print(f"\nTutte le {len(file_palette)} palette rispettano WCAG 2.2 AA.")
+    print(f"\nTutte le {len(file_palette)} palette rispettano i requisiti di contrasto "
+          "di EN 301 549 (WCAG 2.1 AA) verificati da questo script.")
     return 0
 
 

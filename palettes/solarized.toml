@@ -4,10 +4,10 @@
 #   base0  #839496  base1  #93A1A1  base2  #EEE8D5  base3  #FDF6E3
 #   yellow #B58900  orange #CB4B16  red    #DC322F  magenta #D33682
 #   violet #6C71C4  blue   #268BD2  cyan   #2AA198  green  #859900
-# Fondi e colori ANSI sono quelli originali. Molti colori originali usati come
-# testo non arrivano a 4,5:1 (WCAG 2.2 AA): nei ruoli di testo ne è cambiata
-# solo la luminosità, con la stessa tinta, fino a superare la soglia.
-# Ogni coppia testo/sfondo è verificata da scripts/contrasto.py.
+# I fondi restano quelli originali. I colori ANSI sono quelli di Solarized,
+# con la sola luminosità corretta dove serve per il contrasto di almeno 4,5:1
+# previsto da EN 301 549 V3.2.1 (WCAG 2.1 AA), come per i ruoli di testo.
+# Le coppie testo/sfondo sono verificate da scripts/contrasto.py.
 # Solarized non ha un logo: si usa quello di Tumas Foundation.
 
 id = "solarized"
@@ -32,33 +32,33 @@ superficie_alta = "#073642"            # base02
 testo = "#C0C4BB"                      # a metà tra base1 e base2 (base0 su base02 fa 4,1:1)
 testo_secondario = "#93A1A1"           # base1
 testo_debole = "#8E9E9F"               # base0 schiarito
-accento = "#3F9CDC"                    # blue schiarito
-accento_hover = "#65B0E3"              # accento con il 20% di bianco
+accento = "#49A1DE"                    # blue schiarito
+accento_hover = "#65B0E3"              # blue schiarito per il passaggio del mouse
 testo_su_accento = "#002B36"           # base03
-secondario = "#DF6EA5"                 # magenta schiarito
-terziario = "#8B8FD0"                  # violet schiarito
-errore = "#E7706E"                     # red schiarito
-avviso = "#BA8D00"                     # yellow schiarito
-successo = "#899E00"                   # green schiarito
+secondario = "#E178AB"                 # magenta schiarito
+terziario = "#9195D2"                  # violet schiarito
+errore = "#E87977"                     # red schiarito
+avviso = "#C19300"                     # yellow schiarito
+successo = "#8EA400"                   # green schiarito
 
-# Colori ANSI di Konsole: la tabella del README di Solarized (0-7 e 8-15).
+# Ordine ANSI di Konsole dalla tabella del README di Solarized (0-7 e 8-15).
 [scuro.ansi]
 nero = "#073642"                       # base02
-rosso = "#DC322F"
+rosso = "#E56764"                      # red schiarito
 verde = "#859900"
 giallo = "#B58900"
-blu = "#268BD2"
-magenta = "#D33682"
+blu = "#3295DA"                        # blue schiarito
+magenta = "#DD659F"                    # magenta schiarito
 ciano = "#2AA198"
 bianco = "#EEE8D5"                     # base2
 
 [scuro.ansi_intensi]
 nero = "#002B36"                       # base03
-rosso = "#CB4B16"                      # orange
-verde = "#586E75"                      # base01
-giallo = "#657B83"                     # base00
+rosso = "#E96731"                      # orange schiarito
+verde = "#79939A"                      # base01 schiarito
+giallo = "#7C929A"                     # base00 schiarito
 blu = "#839496"                        # base0
-magenta = "#6C71C4"                    # violet
+magenta = "#8489CE"                    # violet schiarito
 ciano = "#93A1A1"                      # base1
 bianco = "#FDF6E3"                     # base3
 
@@ -70,34 +70,34 @@ superficie_alta = "#EEE8D5"            # base2
 testo = "#073642"                      # base02 (base00 su base2 fa 3,6:1)
 testo_secondario = "#30525C"           # a metà tra base02 e base01
 testo_debole = "#576970"               # base00 scurito
-accento = "#2074AF"                    # blue scurito
-accento_hover = "#1A5D8C"              # accento con il 20% di nero
+accento = "#1E6CA2"                    # blue scurito
+accento_hover = "#1A5D8C"              # blue scurito per il passaggio del mouse
 testo_su_accento = "#FDF6E3"           # base3
-secondario = "#CB2C79"                 # magenta scurito
-terziario = "#6166C0"                  # violet scurito
-errore = "#D72724"                     # red scurito
-avviso = "#8C6A00"                     # yellow scurito
-successo = "#667500"                   # green scurito
+secondario = "#BD2971"                 # magenta scurito
+terziario = "#585DBD"                  # violet scurito
+errore = "#C72421"                     # red scurito
+avviso = "#826200"                     # yellow scurito
+successo = "#5F6E00"                   # green scurito
 
-# Solarized usa gli stessi 16 colori nel terminale chiaro e in quello scuro.
+# Stesso ordine ANSI della variante scura, con luminosità adatta al fondo chiaro.
 [chiaro.ansi]
 nero = "#073642"
-rosso = "#DC322F"
-verde = "#859900"
-giallo = "#B58900"
-blu = "#268BD2"
-magenta = "#D33682"
-ciano = "#2AA198"
+rosso = "#D72724"                      # red scurito
+verde = "#687700"                      # green scurito
+giallo = "#8D6A00"                     # yellow scurito
+blu = "#2074B0"                        # blue scurito
+magenta = "#CC2D7A"                    # magenta scurito
+ciano = "#207C76"                      # cyan scurito
 bianco = "#EEE8D5"
 
 [chiaro.ansi_intensi]
 nero = "#002B36"
-rosso = "#CB4B16"
+rosso = "#C24815"                      # orange scurito
 verde = "#586E75"
-giallo = "#657B83"
-blu = "#839496"
-magenta = "#6C71C4"
-ciano = "#93A1A1"
+giallo = "#5F737B"                     # base00 scurito
+blu = "#637274"                        # base0 scurito
+magenta = "#6267C0"                    # violet scurito
+ciano = "#647272"                      # base1 scurito
 bianco = "#FDF6E3"
 
 # Grafica di sistema (vedi tumas-it.toml).

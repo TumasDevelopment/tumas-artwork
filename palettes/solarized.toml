@@ -8,12 +8,12 @@
 # testo non arrivano a 4,5:1 (WCAG 2.2 AA): nei ruoli di testo ne è cambiata
 # solo la luminosità, con la stessa tinta, fino a superare la soglia.
 # Ogni coppia testo/sfondo è verificata da scripts/contrasto.py.
-# Solarized non ha un logo: si usa quello di Tumas IT.
+# Solarized non ha un logo: si usa quello di Tumas Foundation.
 
 id = "solarized"
 nome = "Solarized"
 sito = "https://ethanschoonover.com/solarized/"
-logo = "logos/tumas-it/tumas-it.png"
+logo = "logos/tumas-foundation/tumas-foundation-icona.png"
 predefinita = false
 variante_predefinita = "scuro"
 

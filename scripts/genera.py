@@ -180,8 +180,8 @@ def applica_tabella_ansi(colori: list[str], tabella: object, contesto: str) -> N
         colori[NOMI_ANSI.index(nome)] = colore
 
 
-def schema_konsole(palette: dict, variante: str, v: dict) -> str:
-    """Schema colori di Konsole con ruoli della palette e tabelle ANSI facoltative."""
+def colori_konsole(palette: dict, variante: str, v: dict) -> dict[str, str]:
+    """Colori finali di Konsole, incluse le tabelle ANSI facoltative."""
     scuro = variante == "scuro"
     contesto = f"{palette['nome']} {variante}"
     # Colori ANSI predefiniti nell'ordine di NOMI_ANSI. Il blu usa il terziario
@@ -229,7 +229,12 @@ def schema_konsole(palette: dict, variante: str, v: dict) -> str:
         voci[f"Color{i}"] = ansi[i]
         voci[f"Color{i}Faint"] = deboli[i]
         voci[f"Color{i}Intense"] = intensi[i]
+    return voci
 
+
+def schema_konsole(palette: dict, variante: str, v: dict) -> str:
+    """Schema colori di Konsole con ruoli della palette e tabelle ANSI facoltative."""
+    voci = colori_konsole(palette, variante, v)
     righe = [
         f"# Schema colori {palette['nome']} {NOMI_VARIANTE[variante].lower()} per Konsole, generato da",
         "# tumas-artwork/scripts/genera.py: non modificarlo a mano.",

@@ -15,6 +15,7 @@ un posto solo.
 | `icons/` | Icona `tumas-os` (logo Tumas IT) nelle misure standard di hicolor |
 | `fonts/` | Public Sans, font dell'interfaccia (JetBrains Mono arriva dai pacchetti Fedora) |
 | `scripts/` | `contrasto.py`, `genera.py`, `genera-png.sh`, `genera-sistema.py`, `anteprima.sh` |
+| `tests/` | Test di `genera.py` con la libreria standard: `python3 -B -m unittest discover -s tests` |
 | `Containerfile` | Ambiente Fedora 45 che esegue gli script (Python 3, `rsvg-convert`, `cjxl`) |
 
 ## Le palette

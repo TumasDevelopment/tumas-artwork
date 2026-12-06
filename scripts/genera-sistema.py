@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Genera la grafica di sistema di Tumas OS dalle palette con la tabella [sistema].
+"""Genera la grafica di sistema di Tumas OS dalle palette con tabelle [[sistema]].
 
 Uso: python3 -I scripts/genera-sistema.py <cartella tumas-artwork> <cartella di uscita>
 
-Per ogni palette che ha la tabella [sistema] crea <uscita>/sistema/<id>/ con:
-  - plymouth/      tema Plymouth "two-step" chiamato come la palette:
+Ogni palette può avere una o più tabelle [[sistema]], una per variante. La
+prima tabella usa l'id e il nome della palette. Le successive aggiungono
+-<variante> all'id e uno spazio seguito da Scuro o Chiaro al nome.
+
+Per ogni tabella crea un tema in <uscita>/sistema/<id>/ con:
+  - plymouth/      tema Plymouth "two-step" chiamato come l'id del tema:
                    <id>.plymouth, watermark.png (logo con alone) e
                    throbber-0001…0060.png (anello a segmenti, un giro ogni
                    2 secondi). Le immagini del dialogo della password (entry,
@@ -93,29 +97,44 @@ class Tema:
         return "Tumas" if self.predefinita else self.nome
 
 
-def leggi_tema(palette: dict, percorso: Path, logo: str) -> Tema:
-    sistema = palette["sistema"]
+def leggi_temi(palette: dict, percorso: Path, logo: str) -> list[Tema]:
+    sistemi = palette["sistema"]
+    if not isinstance(sistemi, list) or not sistemi:
+        raise ValueError(f"{percorso.name}: usa una o più tabelle [[sistema]]")
     identificativo = palette.get("id", "")
-    if not IDENTIFICATIVO.match(identificativo):
-        raise SystemExit(f"{percorso.name}: id {identificativo!r} non valido")
-    variante = sistema.get("variante", palette.get("variante_predefinita"))
-    if variante not in ("scuro", "chiaro") or variante not in palette:
-        raise SystemExit(f"{percorso.name}: [sistema] variante {variante!r} non definita")
-    for chiave in ("anello", "bagliore"):
-        colori = sistema.get(chiave)
-        if (not isinstance(colori, list) or len(colori) < 2
-                or not all(isinstance(c, str) and COLORE.match(c) for c in colori)):
-            raise SystemExit(
-                f"{percorso.name}: [sistema] {chiave} deve essere un elenco di almeno "
-                "due colori #RRGGBB")
-    v = palette[variante]
-    pulsanti = palette.get("marchio", {}).get("sfumatura_pulsanti", sistema["anello"][:2])
+    if not isinstance(identificativo, str) or not IDENTIFICATIVO.match(identificativo):
+        raise ValueError(f"{percorso.name}: id {identificativo!r} non valido")
     sito = re.sub(r"^https?://", "", palette["sito"]).rstrip("/")   # solo il dominio
-    return Tema(
-        id=identificativo, nome=palette["nome"], sito=sito, variante=variante,
-        sfondo=v["sfondo"], superficie=v["superficie"], superficie_alta=v["superficie_alta"],
-        testo=v["testo"], anello=sistema["anello"], bagliore=sistema["bagliore"],
-        pulsanti=pulsanti, logo=logo, predefinita=palette.get("predefinita", False))
+    temi = []
+    varianti = set()
+    for sistema in sistemi:
+        if not isinstance(sistema, dict):
+            raise ValueError(f"{percorso.name}: usa una tabella [[sistema]] per variante")
+        variante = sistema.get("variante", palette.get("variante_predefinita"))
+        if variante not in ("scuro", "chiaro") or not isinstance(palette.get(variante), dict):
+            raise ValueError(f"{percorso.name}: [[sistema]] variante {variante!r} non definita")
+        if variante in varianti:
+            raise ValueError(f"{percorso.name}: [[sistema]] variante {variante!r} ripetuta")
+        varianti.add(variante)
+        for chiave in ("anello", "bagliore"):
+            colori = sistema.get(chiave)
+            if (not isinstance(colori, list) or len(colori) < 2
+                    or not all(isinstance(c, str) and COLORE.match(c) for c in colori)):
+                raise ValueError(
+                    f"{percorso.name}: [[sistema]] {variante!r}, {chiave} deve essere un "
+                    "elenco di almeno due colori #RRGGBB")
+        id_tema, nome = identificativo, palette["nome"]
+        if temi:
+            id_tema = f"{id_tema}-{variante}"
+            nome = f"{nome} {variante.capitalize()}"
+        v = palette[variante]
+        pulsanti = palette.get("marchio", {}).get("sfumatura_pulsanti", sistema["anello"][:2])
+        temi.append(Tema(
+            id=id_tema, nome=nome, sito=sito, variante=variante,
+            sfondo=v["sfondo"], superficie=v["superficie"], superficie_alta=v["superficie_alta"],
+            testo=v["testo"], anello=sistema["anello"], bagliore=sistema["bagliore"],
+            pulsanti=pulsanti, logo=logo, predefinita=palette.get("predefinita", False)))
+    return temi
 
 
 # --- Disegno ------------------------------------------------------------------
@@ -680,6 +699,7 @@ def main() -> int:
         return 1
     radice, uscita = Path(sys.argv[1]), Path(sys.argv[2])
     temi_da_generare = []
+    id_temi: dict[str, Path] = {}
     prefissi_avatar: dict[str, Tema] = {}
 
     for percorso in sorted((radice / "palettes").glob("*.toml")):
@@ -690,16 +710,26 @@ def main() -> int:
         logo_originale = radice / palette["logo"]
         if not logo_originale.is_file():
             raise SystemExit(f"{percorso.name}: logo {palette['logo']} non trovato")
-        tema = leggi_tema(palette, percorso, "logo" + logo_originale.suffix)
-        # A parità di prefisso coincidono tutti i nomi degli avatar.
-        precedente = prefissi_avatar.get(tema.prefisso_avatar)
-        if precedente is not None:
-            raise SystemExit(
-                f"Nomi di avatar duplicati (prefisso {tema.prefisso_avatar!r}) per i temi "
-                f"{precedente.nome!r} ({precedente.id}) e {tema.nome!r} ({tema.id})"
-            )
-        prefissi_avatar[tema.prefisso_avatar] = tema
-        temi_da_generare.append((tema, logo_originale))
+        try:
+            temi_palette = leggi_temi(palette, percorso, "logo" + logo_originale.suffix)
+        except ValueError as errore:
+            print(errore, file=sys.stderr)
+            return 1
+        for tema in temi_palette:
+            if tema.id in id_temi:
+                print(f"Id di tema duplicato {tema.id!r} in {id_temi[tema.id].name} "
+                      f"e {percorso.name}", file=sys.stderr)
+                return 1
+            # A parità di prefisso coincidono tutti i nomi degli avatar.
+            precedente = prefissi_avatar.get(tema.prefisso_avatar)
+            if precedente is not None:
+                print(f"Nomi di avatar duplicati (prefisso {tema.prefisso_avatar!r}) per i temi "
+                      f"{precedente.nome!r} ({precedente.id}) e {tema.nome!r} ({tema.id})",
+                      file=sys.stderr)
+                return 1
+            id_temi[tema.id] = percorso
+            prefissi_avatar[tema.prefisso_avatar] = tema
+            temi_da_generare.append((tema, logo_originale))
 
     temi = []
     for tema, logo_originale in temi_da_generare:
@@ -722,7 +752,7 @@ def main() -> int:
         print(f"Generata la grafica di sistema {tema.nome} ({pittore.contatore} immagini)")
 
     if not temi:
-        print("Nessuna palette ha la tabella [sistema].", file=sys.stderr)
+        print("Nessuna palette ha tabelle [[sistema]].", file=sys.stderr)
         return 1
     (uscita / "sistema" / "temi.json").write_text(
         json.dumps(temi, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")

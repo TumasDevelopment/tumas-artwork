@@ -52,9 +52,9 @@ avviso = "#9A5B00"
 successo = "#18794E"
 
 # Grafica di sistema: avvio (Plymouth), splash di Plasma, installatore, pagina
-# finale di Plasma Setup, avatar. La crea scripts/genera-sistema.py, solo per le
-# palette che hanno questa tabella.
-[sistema]
+# finale di Plasma Setup, avatar. scripts/genera-sistema.py crea un tema per
+# ogni tabella [[sistema]] della palette.
+[[sistema]]
 variante = "scuro"                            # fondo e testo presi da [scuro]
 anello = ["#D9437E", "#9B6CF0", "#3FBFD6"]    # banda magenta→viola→ciano del sito: testa, …, coda
 bagliore = ["#D9437E", "#3FBFD6"]             # alone del logo (pulse-logo): interno, esterno

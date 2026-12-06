@@ -62,23 +62,31 @@ costruzione di Tumas OS. Una violazione interrompe la generazione.
 
 ## Grafica di sistema
 
-Le palette con la tabella `[sistema]` hanno anche la grafica di sistema: avvio,
-splash di Plasma, installatore, pagina finale di Plasma Setup e avatar. La crea
-`scripts/genera-sistema.py`. La tabella di `tumas-it` ha questi valori.
+Le palette con tabelle `[[sistema]]` hanno anche la grafica di sistema per
+l'avvio, lo splash di Plasma, l'installatore, la pagina finale di Plasma Setup
+e gli avatar. `[[sistema]]` è un elenco con una tabella per variante.
+`scripts/genera-sistema.py` genera un tema per ogni tabella. La tabella di
+`tumas-it` ha questi valori.
 
 ```toml
-[sistema]
+[[sistema]]
 variante = "scuro"                          # fondo e testo presi da [scuro]
 anello = ["#D9437E", "#9B6CF0", "#3FBFD6"]  # banda dell'anello, dalla testa alla coda
 bagliore = ["#D9437E", "#3FBFD6"]           # alone del logo: interno, esterno
 ```
 
-- `variante`: `scuro` o `chiaro`, la tabella da cui prendere fondo e testo. Se
-  manca, vale `variante_predefinita`;
-- `anello` e `bagliore`: almeno due colori `#RRGGBB`;
-- il logo è quello indicato dalla chiave `logo` della palette.
+- `variante` indica la tabella `[scuro]` o `[chiaro]` da cui prendere fondo e
+  testo. Se manca, vale `variante_predefinita`. La tabella indicata deve
+  esistere e ogni variante può comparire una sola volta nell'elenco.
+- `anello` e `bagliore` richiedono ciascuno almeno due colori `#RRGGBB`.
+- Il logo è quello indicato dalla chiave `logo` della palette.
 
-Per ogni palette escono, in `sistema/<id>/`:
+La prima tabella usa l'id e il nome della palette. Le successive aggiungono
+`-<variante>` all'id e uno spazio seguito da `<Variante>` (`Scuro` o `Chiaro`)
+al nome. Gli id dei temi e i nomi degli avatar devono essere unici tra tutti
+i temi.
+
+Ogni tema genera questi file in `sistema/<id>/`.
 
 | Cartella | Contenuto | Uso in Tumas OS |
 |---|---|---|
@@ -92,9 +100,11 @@ Per ogni palette escono, in `sistema/<id>/`:
 avatar. Le immagini non contengono testo, perché nel contenitore di
 costruzione non ci sono font.
 
-Anche `tumas-org`, `tumas-net` e `solarized` hanno la tabella `[sistema]`.
+Anche `tumas-org` e `tumas-net` hanno una tabella `[[sistema]]`.
+`solarized.toml` ne ha due, che generano `solarized` per la variante scura e
+`solarized-chiaro` («Solarized Chiaro») per quella chiara.
 Una palette nuova va in `palettes/` con le stesse chiavi delle altre e può
-includere `[sistema]` per generare la grafica di sistema.
+includere una o più tabelle `[[sistema]]` per generare la grafica di sistema.
 
 ## Generare e vedere la grafica
 

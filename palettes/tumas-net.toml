@@ -61,8 +61,8 @@ successo = "#3D7563"
 blu = "#515EF1"                        # --m #5865F2 del sito, scurito per il fondo chiaro
 magenta = "#C2185B"
 
-# Grafica di sistema (vedi tumas-it.toml). Colori dal CSS di https://tumas.net.
-[sistema]
+# Variante scura della grafica di sistema. Colori dal CSS di https://tumas.net.
+[[sistema]]
 variante = "scuro"                            # fondo e testo presi da [scuro]
 anello = ["#A8E10C", "#FFB020", "#FF3D82"]    # --lime, --ambra, --rosa del sito
 bagliore = ["#A8E10C", "#5865F2"]             # i due aloni radiali dello sfondo del sito

@@ -100,8 +100,13 @@ magenta = "#6267C0"                    # violet scurito
 ciano = "#647272"                      # base1 scurito
 bianco = "#FDF6E3"
 
-# Grafica di sistema (vedi tumas-it.toml).
-[sistema]
+# Grafica di sistema nelle varianti scura e chiara.
+[[sistema]]
 variante = "scuro"                            # fondo e testo presi da [scuro]
+anello = ["#268BD2", "#2AA198", "#6C71C4"]    # blue, cyan, violet
+bagliore = ["#268BD2", "#2AA198"]             # blue, cyan
+
+[[sistema]]
+variante = "chiaro"                           # fondo e testo presi da [chiaro]
 anello = ["#268BD2", "#2AA198", "#6C71C4"]    # blue, cyan, violet
 bagliore = ["#268BD2", "#2AA198"]             # blue, cyan

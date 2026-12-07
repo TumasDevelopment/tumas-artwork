@@ -90,11 +90,15 @@ Ogni tema genera questi file in `sistema/<id>/`.
 
 | Cartella | Contenuto | Uso in Tumas OS |
 |---|---|---|
-| `plymouth/` | tema `script` con `<id>.plymouth` e `<id>.script`, `watermark.png` (logo con alone), `throbber-0001…0060.png` (anello che gira, un giro ogni 2 secondi) | avvio e spegnimento, con richiesta della passphrase del disco in italiano |
+| `plymouth/` | tema `script` con `<id>.plymouth` e `<id>.script`, `watermark.png` (logo con alone), `throbber-0001…0060.png` (anello che gira, un giro ogni 2 secondi), `entry.png` (campo della passphrase 305×34) e `bullet.png` (pallino 10×10) con i colori della variante | avvio e spegnimento, con richiesta della passphrase del disco in italiano |
 | `splash/` | `Splash.qml`, `images/logo.png`, `images/anello.svg` | splash di Plasma dopo l'accesso |
 | `plasma-setup/` | `tumas-benvenuto.png`, trasparente, va bene su fondo chiaro e scuro | pagina finale di Plasma Setup |
 | `avatar/` | 6 immagini 512×512 con il nome del tema. Il tema predefinito usa i nomi «Tumas …» | immagini dell'account nelle Impostazioni |
 | `anaconda/` | `sidebar-bg.png`, `sidebar-logo.png`, `topbar-bg.png`, `anaconda_header.png`, `fedora.css` | installatore (`images/product.img` della ISO) |
+
+Il generatore usa `superficie_alta` per il fondo del campo e `accento` per il
+bordo e i pallini di ogni variante, così il campo scuro di `spinner` può essere
+sostituito da quello chiaro della palette.
 
 `sistema/temi.json` elenca i temi generati: id, nome, variante, tema Plymouth e
 avatar. I PNG non contengono testo. La richiesta della passphrase in italiano

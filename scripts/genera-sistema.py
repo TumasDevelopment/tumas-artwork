@@ -11,9 +11,10 @@ Per ogni tabella crea un tema in <uscita>/sistema/<id>/ con:
   - plymouth/      tema Plymouth "script" con <id>.plymouth, <id>.script,
                    watermark.png (logo con alone) e
                    throbber-0001…0060.png (anello a segmenti, un giro ogni
-                   2 secondi). Lo script mostra la richiesta della passphrase
-                   in italiano. tumas-image copia entry.png e bullet.png dal
-                   tema spinner insieme a capslock.png, keyboard.png e keymap-render.png.
+                   2 secondi). entry.png (campo 305×34) e bullet.png
+                   (pallino 10×10) usano i colori della variante. Lo script
+                   mostra la richiesta della passphrase in italiano. tumas-image
+                   copia capslock.png, keyboard.png e keymap-render.png dal tema spinner.
   - splash/        splash di Plasma: Splash.qml, images/logo.png, images/anello.svg
   - plasma-setup/  tumas-benvenuto.png, immagine della pagina finale di Plasma Setup
   - avatar/        immagini 512×512 per gli account (Impostazioni di sistema, Utenti)
@@ -44,6 +45,9 @@ from pathlib import Path
 FOTOGRAMMI_THROBBER = 60
 LATO_THROBBER = 72
 LATO_WATERMARK = 300
+LARGHEZZA_CAMPO = 305
+ALTEZZA_CAMPO = 34
+LATO_PALLINO = 10
 LATO_AVATAR = 512
 COLORE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 IDENTIFICATIVO = re.compile(r"^[a-z0-9][a-z0-9-]*$")
@@ -82,6 +86,7 @@ class Tema:
     sfondo: str
     superficie: str
     superficie_alta: str
+    accento: str
     testo: str
     anello: list[str]      # banda di colori come sul sito: dalla testa alla coda dell'anello
     bagliore: list[str]    # alone del logo: dall'interno verso l'esterno
@@ -129,7 +134,7 @@ def leggi_temi(palette: dict, percorso: Path, logo: str) -> list[Tema]:
         temi.append(Tema(
             id=id_tema, nome=nome, sito=sito, variante=variante,
             sfondo=v["sfondo"], superficie=v["superficie"], superficie_alta=v["superficie_alta"],
-            testo=v["testo"], anello=sistema["anello"], bagliore=sistema["bagliore"],
+            accento=v["accento"], testo=v["testo"], anello=sistema["anello"], bagliore=sistema["bagliore"],
             pulsanti=pulsanti, logo=logo, predefinita=palette.get("predefinita", False)))
     return temi
 
@@ -343,6 +348,18 @@ def bagliori(larghezza: float, altezza: float,
 
 # --- Plymouth -----------------------------------------------------------------
 
+def campo_passphrase(t: Tema) -> str:
+    return (
+        f'<rect x="1" y="1" width="{LARGHEZZA_CAMPO - 2}" height="{ALTEZZA_CAMPO - 2}" '
+        f'rx="8" fill="{t.superficie_alta}" stroke="{t.accento}" stroke-width="2"/>\n'
+    )
+
+
+def pallino_passphrase(t: Tema) -> str:
+    centro = LATO_PALLINO // 2
+    return f'<circle cx="{centro}" cy="{centro}" r="{centro - 1}" fill="{t.accento}"/>\n'
+
+
 def testo_plymouth(t: Tema) -> str:
     return f"""\
 [Plymouth Theme]
@@ -468,6 +485,11 @@ def genera_plymouth(t: Tema, p: Pittore, cartella: Path) -> None:
                  + '</g>\n')
         p.png(documento(l, l, filtro_tratti("luce", l * 0.025), corpo),
               cartella / f"throbber-{n + 1:04d}.png", l, l)
+
+    p.png(documento(LARGHEZZA_CAMPO, ALTEZZA_CAMPO, "", campo_passphrase(t)),
+          cartella / "entry.png", LARGHEZZA_CAMPO, ALTEZZA_CAMPO)
+    p.png(documento(LATO_PALLINO, LATO_PALLINO, "", pallino_passphrase(t)),
+          cartella / "bullet.png", LATO_PALLINO, LATO_PALLINO)
 
     (cartella / f"{t.id}.plymouth").write_text(testo_plymouth(t), encoding="utf-8", newline="\n")
     (cartella / f"{t.id}.script").write_text(testo_script(t), encoding="utf-8", newline="\n")

@@ -6,6 +6,7 @@ import re
 import runpy
 import sys
 import tempfile
+import tomllib
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -13,12 +14,26 @@ from unittest import mock
 
 RADICE = Path(__file__).resolve().parent.parent
 SCRIPT = RADICE / "scripts" / "genera-sistema.py"
+PALETTE = {
+    p["id"]: p for p in (
+        tomllib.loads(f.read_text(encoding="utf-8"))
+        for f in sorted((RADICE / "palettes").glob("*.toml"))
+    )
+}
 
 
 class TestPlymouth(unittest.TestCase):
     def test_file_del_tema_e_del_dialogo(self):
+        conversioni = {}
+
         def simula_conversione(comando, **_):
-            Path(comando[comando.index("--output") + 1]).touch()
+            png = Path(comando[comando.index("--output") + 1])
+            if png.name in ("entry.png", "bullet.png"):
+                larghezza = comando[comando.index("--width") + 1]
+                altezza = comando[comando.index("--height") + 1]
+                svg = Path(comando[-1]).read_text(encoding="utf-8")
+                conversioni[png] = (larghezza, altezza), svg
+            png.touch()
 
         with tempfile.TemporaryDirectory() as cartella:
             uscita = Path(cartella)
@@ -70,8 +85,32 @@ class TestPlymouth(unittest.TestCase):
                         self.assertGreaterEqual(float(componente), 0.0)
                         self.assertLessEqual(float(componente), 1.0)
                     self.assertEqual(argomenti[4:], ["1", '"Public Sans 12"'])
-                    self.assertFalse((plymouth / "entry.png").exists())
-                    self.assertFalse((plymouth / "bullet.png").exists())
+
+                    variante = tema["variante"]
+                    id_palette = id_tema
+                    if not PALETTE.get(id_palette, {}).get("sistema"):
+                        id_palette = id_tema.removesuffix(f"-{variante}")
+                    colori = PALETTE[id_palette][variante]
+
+                    campo = plymouth / "entry.png"
+                    self.assertTrue(campo.exists())
+                    dimensioni, svg = conversioni[campo]
+                    self.assertEqual(dimensioni, ("305", "34"))
+                    self.assertIn('width="305" height="34"', svg)
+                    self.assertIn('<rect ', svg)
+                    self.assertIn(f'fill="{colori["superficie_alta"]}"', svg)
+                    self.assertIn(f'stroke="{colori["accento"]}"', svg)
+
+                    pallino = plymouth / "bullet.png"
+                    self.assertTrue(pallino.exists())
+                    dimensioni, svg = conversioni[pallino]
+                    self.assertEqual(dimensioni, ("10", "10"))
+                    self.assertIn('width="10" height="10"', svg)
+                    self.assertIn('<circle ', svg)
+                    self.assertIn(f'fill="{colori["accento"]}"', svg)
+
+                    for nome in ("lock.png", "capslock.png", "keyboard.png", "keymap-render.png"):
+                        self.assertFalse((plymouth / nome).exists(), nome)
 
 
 if __name__ == "__main__":

@@ -621,6 +621,7 @@ class TestGenerazione(VerificheSVG, unittest.TestCase):
                 "temi.json",
                 "tumas-it/anaconda/fedora.css",
                 "tumas-it/plymouth/tumas-it.plymouth",
+                "tumas-it/plymouth/tumas-it.script",
                 "tumas-it/splash/Splash.qml",
                 "tumas-it/splash/images/anello.svg",
             ):

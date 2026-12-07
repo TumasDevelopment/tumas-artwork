@@ -90,15 +90,15 @@ Ogni tema genera questi file in `sistema/<id>/`.
 
 | Cartella | Contenuto | Uso in Tumas OS |
 |---|---|---|
-| `plymouth/` | tema `two-step` `<id>.plymouth`, `watermark.png` (logo con alone), `throbber-0001…0060.png` (anello che gira, un giro ogni 2 secondi) | avvio e spegnimento |
+| `plymouth/` | tema `script` con `<id>.plymouth` e `<id>.script`, `watermark.png` (logo con alone), `throbber-0001…0060.png` (anello che gira, un giro ogni 2 secondi) | avvio e spegnimento, con richiesta della passphrase del disco in italiano |
 | `splash/` | `Splash.qml`, `images/logo.png`, `images/anello.svg` | splash di Plasma dopo l'accesso |
 | `plasma-setup/` | `tumas-benvenuto.png`, trasparente, va bene su fondo chiaro e scuro | pagina finale di Plasma Setup |
 | `avatar/` | 6 immagini 512×512 con il nome del tema. Il tema predefinito usa i nomi «Tumas …» | immagini dell'account nelle Impostazioni |
 | `anaconda/` | `sidebar-bg.png`, `sidebar-logo.png`, `topbar-bg.png`, `anaconda_header.png`, `fedora.css` | installatore (`images/product.img` della ISO) |
 
 `sistema/temi.json` elenca i temi generati: id, nome, variante, tema Plymouth e
-avatar. Le immagini non contengono testo, perché nel contenitore di
-costruzione non ci sono font.
+avatar. I PNG non contengono testo. La richiesta della passphrase in italiano
+è nel file `.script` e Plymouth la mostra all'avvio con il font di sistema.
 
 Anche `tumas-org` e `tumas-net` hanno una tabella `[[sistema]]`.
 `solarized.toml` ne ha due, che generano `solarized` per la variante scura e

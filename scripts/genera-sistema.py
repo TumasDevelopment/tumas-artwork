@@ -8,11 +8,12 @@ prima tabella usa l'id e il nome della palette. Le successive aggiungono
 -<variante> all'id e uno spazio seguito da Scuro o Chiaro al nome.
 
 Per ogni tabella crea un tema in <uscita>/sistema/<id>/ con:
-  - plymouth/      tema Plymouth "two-step" chiamato come l'id del tema:
-                   <id>.plymouth, watermark.png (logo con alone) e
+  - plymouth/      tema Plymouth "script" con <id>.plymouth, <id>.script,
+                   watermark.png (logo con alone) e
                    throbber-0001…0060.png (anello a segmenti, un giro ogni
-                   2 secondi). Le immagini del dialogo della password (entry,
-                   bullet, lock…) le copia tumas-image dal tema spinner.
+                   2 secondi). Lo script mostra la richiesta della passphrase
+                   in italiano. tumas-image copia entry.png e bullet.png dal
+                   tema spinner insieme a capslock.png, keyboard.png e keymap-render.png.
   - splash/        splash di Plasma: Splash.qml, images/logo.png, images/anello.svg
   - plasma-setup/  tumas-benvenuto.png, immagine della pagina finale di Plasma Setup
   - avatar/        immagini 512×512 per gli account (Impostazioni di sistema, Utenti)
@@ -38,8 +39,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-# Plymouth (two-step) fa un giro del throbber ogni 2 secondi, quale che sia il
-# numero di fotogrammi: 60 fotogrammi danno 30 fotogrammi al secondo.
+# Il plugin script aggiorna il throbber 50 volte al secondo. Distribuendo i
+# 60 fotogrammi su 100 aggiornamenti, l'anello compie un giro ogni 2 secondi.
 FOTOGRAMMI_THROBBER = 60
 LATO_THROBBER = 72
 LATO_WATERMARK = 300
@@ -68,10 +69,6 @@ def sfumatura(colori: list[str], t: float) -> str:
     posizione = t * (len(colori) - 1)
     i = min(int(posizione), len(colori) - 2)
     return mescola(colori[i], colori[i + 1], posizione - i)
-
-
-def colore_plymouth(esadecimale: str) -> str:
-    return "0x" + esadecimale.lstrip("#").lower()
 
 
 # --- Tema ---------------------------------------------------------------------
@@ -347,46 +344,110 @@ def bagliori(larghezza: float, altezza: float,
 # --- Plymouth -----------------------------------------------------------------
 
 def testo_plymouth(t: Tema) -> str:
-    barra_fondo = mescola(t.sfondo, t.testo, 0.15)
-    righe = [
-        "[Plymouth Theme]",
-        f"Name={t.nome}",
-        f"Description=Avvio di Tumas OS con il logo e l'anello di {t.sito}",
-        "ModuleName=two-step",
-        "",
-        "[two-step]",
-        "Font=Public Sans 12",
-        "TitleFont=Public Sans Light 30",
-        f"ImageDir=/usr/share/plymouth/themes/{t.id}",
-        # Il watermark si disegna anche sotto il dialogo della password: logo in
-        # alto, dialogo e throbber (mai visibili insieme) più in basso.
-        "DialogHorizontalAlignment=.5",
-        "DialogVerticalAlignment=.72",
-        "TitleHorizontalAlignment=.5",
-        "TitleVerticalAlignment=.62",
-        "HorizontalAlignment=.5",
-        "VerticalAlignment=.72",
-        "WatermarkHorizontalAlignment=.5",
-        "WatermarkVerticalAlignment=.42",
-        "Transition=none",
-        "TransitionDuration=0.0",
-        f"BackgroundStartColor={colore_plymouth(t.sfondo)}",
-        f"BackgroundEndColor={colore_plymouth(t.sfondo)}",
-        f"ProgressBarBackgroundColor={colore_plymouth(barra_fondo)}",
-        f"ProgressBarForegroundColor={colore_plymouth(t.anello[0])}",
-        "MessageBelowAnimation=true",
-        "",
-    ]
-    for modo in ("boot-up", "shutdown", "reboot"):
-        righe += [f"[{modo}]", "UseEndAnimation=false", "UseFirmwareBackground=false", ""]
-    for modo, titolo in (("updates", "Installing Updates..."),
-                         ("system-upgrade", "Upgrading System..."),
-                         ("firmware-upgrade", "Upgrading Firmware..."),
-                         ("system-reset", "Resetting System...")):
-        righe += [f"[{modo}]", "SuppressMessages=true", "ProgressBarShowPercentComplete=true",
-                  "UseProgressBar=true", f"Title={titolo}",
-                  "SubTitle=Do not turn off your computer", ""]
-    return "\n".join(righe)
+    return f"""\
+[Plymouth Theme]
+Name={t.nome}
+Description=Avvio di Tumas OS con il logo e l'anello di {t.sito}
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/{t.id}
+ScriptFile=/usr/share/plymouth/themes/{t.id}/{t.id}.script
+"""
+
+
+def testo_script(t: Tema) -> str:
+    sfondo = ", ".join(str(c / 255) for c in rgb(t.sfondo))
+    testo = ", ".join(str(c / 255) for c in rgb(t.testo))
+    fotogrammi = "\n".join(
+        f'fotogrammi[{i}] = Image("throbber-{i + 1:04d}.png");'
+        for i in range(FOTOGRAMMI_THROBBER))
+    return f"""\
+Window.SetBackgroundTopColor({sfondo});
+Window.SetBackgroundBottomColor({sfondo});
+
+fun x_centrata(immagine) {{
+    return Math.Int((Window.GetWidth() - immagine.GetWidth()) / 2);
+}}
+
+fun immagine_testo(testo) {{
+    return Image.Text(testo, {testo}, 1, "Public Sans 12");
+}}
+
+logo = Image("watermark.png");
+watermark = Sprite(logo);
+watermark.SetPosition(x_centrata(logo), Math.Int(Window.GetHeight() * 0.42 - logo.GetHeight() / 2), 0);
+
+{fotogrammi}
+centro_y = Window.GetHeight() * 0.72;
+anello = Sprite(fotogrammi[0]);
+anello_y = Math.Int(centro_y - fotogrammi[0].GetHeight() / 2);
+anello.SetPosition(x_centrata(fotogrammi[0]), anello_y, 1);
+aggiornamenti = 0;
+
+fun aggiorna() {{
+    if (in_dialogo) return;
+    indice = Math.Int(aggiornamenti * {FOTOGRAMMI_THROBBER} / 100);
+    anello.SetImage(fotogrammi[indice]);
+    global.aggiornamenti = (aggiornamenti + 1) % 100;
+}}
+
+messaggio = Sprite();
+testo_messaggio = "";
+fun mostra_messaggio(testo) {{
+    global.testo_messaggio = testo;
+    if (testo != "") {{
+        immagine = immagine_testo(testo);
+        messaggio.SetImage(immagine);
+        messaggio.SetPosition(x_centrata(immagine), anello_y + fotogrammi[0].GetHeight() + 8, 1);
+    }}
+    messaggio.SetOpacity(!in_dialogo && testo != "");
+}}
+
+campo = Image("entry.png");
+riquadro = Sprite(campo);
+campo_x = x_centrata(campo);
+campo_y = Math.Int(centro_y - campo.GetHeight() / 2);
+riquadro.SetPosition(campo_x, campo_y, 1);
+
+etichetta = immagine_testo("Inserisci la passphrase per sbloccare il disco");
+richiesta = Sprite(etichetta);
+richiesta.SetPosition(x_centrata(etichetta), campo_y - etichetta.GetHeight() - 8, 1);
+
+pallino = Image("bullet.png");
+margine = 8;
+capienza = Math.Int((campo.GetWidth() - 2 * margine) / pallino.GetWidth());
+for (i = 0; i < capienza; i++) {{
+    pallini[i] = Sprite(pallino);
+    pallini[i].SetPosition(campo_x + margine + i * pallino.GetWidth(),
+                           Math.Int(centro_y - pallino.GetHeight() / 2), 2);
+}}
+
+fun imposta_dialogo(attivo, numero_pallini) {{
+    global.in_dialogo = attivo;
+    anello.SetOpacity(!attivo);
+    messaggio.SetOpacity(!attivo && testo_messaggio != "");
+    richiesta.SetOpacity(attivo);
+    riquadro.SetOpacity(attivo);
+    for (i = 0; i < capienza; i++) {{
+        pallini[i].SetOpacity(i < numero_pallini);
+    }}
+}}
+
+fun mostra_password(prompt, bullets) {{
+    imposta_dialogo(1, bullets);
+}}
+
+fun mostra_normale() {{
+    imposta_dialogo(0, 0);
+}}
+
+mostra_normale();
+Plymouth.SetDisplayNormalFunction(mostra_normale);
+Plymouth.SetDisplayPasswordFunction(mostra_password);
+Plymouth.SetMessageFunction(mostra_messaggio);
+Plymouth.SetRefreshFunction(aggiorna);
+"""
 
 
 def genera_plymouth(t: Tema, p: Pittore, cartella: Path) -> None:
@@ -409,6 +470,7 @@ def genera_plymouth(t: Tema, p: Pittore, cartella: Path) -> None:
               cartella / f"throbber-{n + 1:04d}.png", l, l)
 
     (cartella / f"{t.id}.plymouth").write_text(testo_plymouth(t), encoding="utf-8", newline="\n")
+    (cartella / f"{t.id}.script").write_text(testo_script(t), encoding="utf-8", newline="\n")
 
 
 # --- Splash di Plasma ---------------------------------------------------------

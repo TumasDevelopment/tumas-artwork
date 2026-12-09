@@ -10,7 +10,7 @@ un posto solo.
 
 | Cartella | Contenuto |
 |---|---|
-| `palettes/` | Una palette per file TOML (`tumas-it` predefinita, `tumas-org`, `tumas-net`, `solarized`) |
+| `palettes/` | Una palette per file TOML (`tumas-it` predefinita, `tumas-org`, `tumas-net`, `solarized`, `tumas-contrasto`) |
 | `logos/` | Loghi dei tre marchi, presi dai siti tumas.it, tumas.org e tumas.net |
 | `icons/` | Icona `tumas-os` (logo Tumas IT) nelle misure standard di hicolor |
 | `fonts/` | Public Sans, font dell'interfaccia (JetBrains Mono arriva dai pacchetti Fedora) |
@@ -32,6 +32,10 @@ Ogni palette ha una variante `scuro` e una `chiaro`, con gli stessi ruoli:
 `origine = "sito"` indica colori presi dal sito del marchio. `origine = "ricavata"`
 indica varianti create per Tumas OS, perché il sito non le ha: le versioni chiare
 di Tumas IT e Tumas Development.
+
+`tumas-contrasto` («Tumas Alto Contrasto») è la palette WCAG 2.2 AAA, con fondo
+nero o bianco e pochi colori puri. Il controllo verifica i testi a 7:1 e
+`accento_hover` su `sfondo` a 4,5:1. La palette è priva di grafica di sistema.
 
 ## Contrasto
 
@@ -120,9 +124,9 @@ scripts/anteprima.sh
 
 Il risultato finisce in `build/`, che non va nel repository:
 
-- In `color-schemes/*.colors` ci sono 8 schemi colore di Plasma, uno chiaro e
-  uno scuro per ciascuna delle 4 palette.
-- In `konsole/*.colorscheme` ci sono 8 schemi colore del terminale Konsole, con
+- In `color-schemes/*.colors` ci sono 10 schemi colore di Plasma, uno chiaro e
+  uno scuro per ciascuna delle 5 palette.
+- In `konsole/*.colorscheme` ci sono 10 schemi colore del terminale Konsole, con
   gli stessi nomi (per esempio `TumasITScuro`). Fondo e testo vengono dalla
   palette. I colori ANSI normali usano in modo predefinito i ruoli `errore` per
   il rosso, `successo` per il verde, `avviso` per il giallo, `terziario` per il

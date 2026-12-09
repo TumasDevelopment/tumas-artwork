@@ -600,6 +600,23 @@ class TestGenerazione(VerificheSVG, unittest.TestCase):
             riepilogo = json.loads(self.leggi_testo_generato(uscita / "palettes.json"))
             self.assertEqual(riepilogo, riepilogo_atteso)
 
+    def test_main_genera_la_palette_alto_contrasto(self):
+        with tempfile.TemporaryDirectory() as cartella_temporanea:
+            uscita = self.esegui_genera(RADICE, cartella_temporanea)
+            schemi = {"chiaro": "TumasAltoContrastoChiaro", "scuro": "TumasAltoContrastoScuro"}
+            for nome in schemi.values():
+                for cartella, estensione in (("color-schemes", ".colors"),
+                                             ("konsole", ".colorscheme")):
+                    percorso = uscita / cartella / (nome + estensione)
+                    with self.subTest(file=percorso):
+                        self.leggi_testo_generato(percorso)
+
+            riepilogo = json.loads(self.leggi_testo_generato(uscita / "palettes.json"))
+            self.assertEqual(
+                [voce["schemi"] for voce in riepilogo if voce["id"] == "tumas-contrasto"],
+                [schemi],
+            )
+
     def test_main_sistema_scrive_testo_in_lf(self):
         def controlla_svg(comando, **_):
             self.leggi_testo_generato(Path(comando[-1]))
@@ -627,6 +644,10 @@ class TestGenerazione(VerificheSVG, unittest.TestCase):
             ):
                 with self.subTest(file=nome):
                     self.leggi_testo_generato(uscita / "sistema" / nome)
+
+            self.assertFalse((uscita / "sistema" / "tumas-contrasto").exists())
+            temi = json.loads(self.leggi_testo_generato(uscita / "sistema" / "temi.json"))
+            self.assertNotIn("tumas-contrasto", [tema["id"] for tema in temi])
 
     def test_main_con_sola_variante_scura_e_logo_mancante(self):
         percorso_tumas_it = RADICE / "palettes" / "tumas-it.toml"

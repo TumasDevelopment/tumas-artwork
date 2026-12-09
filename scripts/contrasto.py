@@ -9,6 +9,9 @@ per il testo grande è 3:1, perché la dimensione finale non è nota.
 
 Uso: python3 -I scripts/contrasto.py palettes/
 
+Le palette con alto_contrasto = true usano 7:1 per i testi e 4,5:1 per
+accento_hover. Le altre restano alle soglie AA elencate qui sotto.
+
 Regole controllate per ogni variante (chiaro/scuro) di ogni palette:
   - testi (testo, testo_secondario, testo_debole) su sfondo, superficie e
     superficie_alta: almeno 4,5:1 (criterio 1.4.3, testo normale);
@@ -75,6 +78,13 @@ def controlla_variante(nome: str, palette: dict, variante: str) -> list[str]:
     if mancanti:
         return [f"{nome}: chiavi mancanti: {', '.join(mancanti)}"]
 
+    # Le palette con alto_contrasto = true seguono le WCAG 2.2 AAA: 7:1 per i
+    # testi (criterio 1.4.6) e 4,5:1 per i componenti grafici (criterio 1.4.11).
+    # Le altre palette restano alle soglie AA di oggi.
+    alto_contrasto = palette.get("alto_contrasto", False) is True
+    minimo_testo = 7.0 if alto_contrasto else 4.5
+    minimo_hover = 4.5 if alto_contrasto else 3.0
+
     def regola(colori: dict[str, str], primo: str, secondo: str, minimo: float) -> None:
         c = contrasto(colori[primo], colori[secondo])
         if c < minimo:
@@ -85,10 +95,10 @@ def controlla_variante(nome: str, palette: dict, variante: str) -> list[str]:
 
     for t in TESTI + COLORI_COME_TESTO:
         for s in SFONDI:
-            regola(v, t, s, 4.5)
-    regola(v, "testo_su_accento", "accento", 4.5)
-    regola(v, "testo_su_accento", "accento_hover", 4.5)
-    regola(v, "accento_hover", "sfondo", 3.0)
+            regola(v, t, s, minimo_testo)
+    regola(v, "testo_su_accento", "accento", minimo_testo)
+    regola(v, "testo_su_accento", "accento_hover", minimo_testo)
+    regola(v, "accento_hover", "sfondo", minimo_hover)
 
     try:
         konsole = genera.colori_konsole(palette, variante, v)
@@ -96,14 +106,14 @@ def controlla_variante(nome: str, palette: dict, variante: str) -> list[str]:
         return errori + [str(errore)]
 
     for voce in ("Foreground", "ForegroundIntense"):
-        regola(konsole, voce, "Background", 4.5)
+        regola(konsole, voce, "Background", minimo_testo)
     # Il nero nello scuro e il bianco nel chiaro fanno da fondo.
     # Le voci Faint sono volutamente escluse: sono per il testo attenuato (SGR 2).
     indice_fondo = 0 if variante == "scuro" else 7
     for indice in range(8):
         if indice != indice_fondo:
-            regola(konsole, f"Color{indice}", "Background", 4.5)
-            regola(konsole, f"Color{indice}Intense", "Background", 4.5)
+            regola(konsole, f"Color{indice}", "Background", minimo_testo)
+            regola(konsole, f"Color{indice}Intense", "Background", minimo_testo)
     return errori
 
 

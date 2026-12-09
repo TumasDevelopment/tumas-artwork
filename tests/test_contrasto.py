@@ -63,6 +63,28 @@ class TestContrasto(unittest.TestCase):
         self.assertEqual(esito.returncode, 0, esito.stderr)
         self.assertIn("EN 301 549 (WCAG 2.1 AA)", esito.stdout)
 
+    def test_alto_contrasto_richiede_aaa(self):
+        palette = PALETTE_DI_PROVA.replace('accento = "#ADADAD"', 'accento = "#A0A0A0"')
+        esito = self.controlla_palette_di_prova(palette)
+        self.assertEqual(esito.returncode, 0, esito.stderr)
+
+        esito = self.controlla_palette_di_prova(palette.replace(
+            'variante_predefinita = "scuro"',
+            'variante_predefinita = "scuro"\nalto_contrasto = true',
+        ))
+        self.assertEqual(esito.returncode, 1, esito.stderr)
+        self.assertIn(
+            "  - Prova (scuro): accento #A0A0A0 su superficie_alta #303030 = 5.05:1 "
+            "(minimo 7.0:1)",
+            esito.stderr.splitlines(),
+        )
+
+    def test_palette_alto_contrasto_del_repository_passa_aaa(self):
+        esito = self.esegui_controllo(RADICE / "palettes")
+        self.assertEqual(esito.returncode, 0, esito.stderr)
+        self.assertIn("[OK] Tumas Alto Contrasto (scuro)", esito.stdout)
+        self.assertIn("[OK] Tumas Alto Contrasto (chiaro)", esito.stdout)
+
     def test_controlla_le_tabelle_ansi_scure(self):
         for tabella, voce in (("ansi", "Color1"), ("ansi_intensi", "Color1Intense")):
             with self.subTest(tabella=tabella):

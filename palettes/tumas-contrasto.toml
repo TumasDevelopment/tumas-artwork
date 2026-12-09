@@ -1,0 +1,95 @@
+# Palette Tumas Alto Contrasto, per chi ha bisogno del massimo contrasto.
+# Variante scura: fondo nero e testo bianco.
+# Variante chiara: fondo bianco e testo nero.
+# Le coppie testo/sfondo sono verificate da scripts/contrasto.py con le soglie
+# WCAG 2.2 AAA (7:1 per i testi, 4,5:1 per i componenti grafici).
+# Non ha tabelle [[sistema]]: non genera grafica di sistema.
+
+id = "tumas-contrasto"
+nome = "Tumas Alto Contrasto"
+sito = "https://tumas.it"
+logo = "logos/tumas-it/tumas-it.png"
+predefinita = false
+variante_predefinita = "scuro"
+alto_contrasto = true
+
+[marchio]
+giallo = "#FFFF00"                      # giallo puro, solo per lo sfondo
+ciano = "#00FFFF"                       # ciano puro, solo per lo sfondo
+magenta = "#FF00FF"                     # magenta puro, solo per lo sfondo
+
+[scuro]
+origine = "ricavata"
+sfondo = "#000000"
+superficie = "#0A0A0A"
+superficie_alta = "#141414"
+testo = "#FFFFFF"
+testo_secondario = "#E6E6E6"
+testo_debole = "#C8C8C8"
+accento = "#00FFFF"
+accento_hover = "#80FFFF"
+testo_su_accento = "#000000"
+secondario = "#FF80FF"
+terziario = "#C0A0FF"
+errore = "#FF8080"
+avviso = "#FFD700"
+successo = "#80FF80"
+
+# Ordine ANSI di Konsole, scelto per superare 7:1 sul fondo nero.
+[scuro.ansi]
+nero = "#141414"
+rosso = "#FF8080"
+verde = "#80FF80"
+giallo = "#FFD700"
+blu = "#C0A0FF"
+magenta = "#FF80FF"
+ciano = "#00FFFF"
+bianco = "#E6E6E6"
+
+[scuro.ansi_intensi]
+nero = "#C8C8C8"
+rosso = "#FFA0A0"
+verde = "#A0FFA0"
+giallo = "#FFE140"
+blu = "#CFB8FF"
+magenta = "#FFA0FF"
+ciano = "#40FFFF"
+bianco = "#FFFFFF"
+
+[chiaro]
+origine = "ricavata"
+sfondo = "#FFFFFF"
+superficie = "#F5F5F5"
+superficie_alta = "#EBEBEB"
+testo = "#000000"
+testo_secondario = "#1A1A1A"
+testo_debole = "#333333"
+accento = "#0000E6"
+accento_hover = "#0000CC"
+testo_su_accento = "#FFFFFF"
+secondario = "#7B007B"
+terziario = "#4B0082"
+errore = "#990000"
+avviso = "#5A3D00"
+successo = "#005000"
+
+# Ordine ANSI di Konsole, scelto per superare 7:1 sul fondo bianco.
+[chiaro.ansi]
+nero = "#000000"
+rosso = "#990000"
+verde = "#005000"
+giallo = "#5A3D00"
+blu = "#4B0082"
+magenta = "#7B007B"
+ciano = "#0000FF"
+bianco = "#EBEBEB"
+
+[chiaro.ansi_intensi]
+nero = "#333333"
+rosso = "#730000"
+verde = "#003C00"
+giallo = "#442E00"
+blu = "#380062"
+magenta = "#5C005C"
+ciano = "#0000BF"
+bianco = "#F5F5F5"

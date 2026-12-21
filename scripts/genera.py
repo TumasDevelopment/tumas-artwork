@@ -379,7 +379,7 @@ def main() -> int:
                 "Name": palette["nome"],
                 "Description": f"Sfondo {palette['nome']} di Tumas OS",
                 "Authors": [{"Name": "Tumas Development"}],
-                "License": "CC-BY-SA-4.0",
+                "License": "GPL-3.0-only",
             }
         }
         (cartella_sfondo / "metadata.json").write_text(

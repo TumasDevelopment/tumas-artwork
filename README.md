@@ -166,6 +166,6 @@ Il risultato finisce in `build/`, che non va nel repository:
 - **`Splash.qml`**, scritto da `genera-sistema.py`: adattato dallo splash Breeze
   di KDE Plasma (© 2014 Marco Martin), licenza GPL-2.0-or-later. L'intestazione
   SPDX è nel file generato.
-- **Palette, sfondi e script**: repository privato fino a Tumas OS 1.0. Alla 1.0
-  è prevista la licenza CC BY-SA 4.0 per la grafica e GPL-3.0 per gli script.
-  I loghi restano esclusi, perché sono marchi.
+- **Palette, sfondi, resto della grafica e script**: licenza GPL-3.0 (file
+  `LICENSE`). I loghi restano esclusi, perché sono marchi, anche quando compaiono
+  nelle immagini generate dagli script.
